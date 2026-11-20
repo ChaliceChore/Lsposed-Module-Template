@@ -715,6 +715,46 @@ libxposed 102, checkout v7.0.1) is already the newest stable.
   ones that are git repos; push only after the user confirms. A release (tag) is not part
   of this phase.
 
+## Phase N: In-app updater and update check (planned 2026-11-20, not started)
+
+Today the Version row in About asks GitHub for the latest release and only opens the release
+page. This phase downloads and installs the update inside the app, and adds a background check.
+The template itself has no GitHub releases (code only), so all of it sits behind a switch.
+
+### N1. Releases switch
+- `ModuleConfig.RELEASES` (or a `module.releases` gradle property): does this module publish
+  APKs on GitHub? The template turns it off.
+- Off: the Version row only shows the version (no "Could not check" from a 404), and What's
+  new, the updater and the check setting are hidden.
+- To test N2–N4 in the template, point the check at a module repo that has releases
+  (Custom Tab Router, Contact Names after Boot or QS Tile Search) in a debug build only.
+
+### N2. Download and install
+- Pick the release's `.apk` asset (`assets[].browser_download_url`); show its size and the
+  release notes (`body`) in an update dialog.
+- Download into the cache folder with a progress bar; cancel deletes the file. Check the
+  asset's SHA-256 (`digest`) when GitHub lists one.
+- Before installing: same package name, higher version code, same signing certificate as the
+  installed app (`getPackageArchiveInfo` with `GET_SIGNING_CERTIFICATES`). On a key mismatch
+  (for example a debug build), say "Reinstall manually" and link the release page.
+- Install through `PackageInstaller` sessions; Android shows its own update prompt. Manifest:
+  `REQUEST_INSTALL_PACKAGES`; on first use send the user to "Install unknown apps".
+- Optional: with root, install silently with `pm install` (setting, off by default).
+- After the update: hint that target apps need a restart (or a reboot for system hooks), using
+  the existing restarter.
+
+### N3. Background update check
+- Setting "Check for updates": Off, Daily, Weekly (default), Monthly.
+- JobScheduler periodic job, network required, persisted across reboots; no new library.
+- A newer version posts a notification ("v1.3.0 available"); tap opens the update dialog.
+  No download or install without a tap.
+- Later option: include pre-releases (`/releases` instead of `/releases/latest`).
+
+### N4. Docs and tour
+- README: the switch, the `.apk` asset rule (one APK per release, release-signed).
+- GITHUB_RELEASE.md: releases must attach exactly one signed APK and use `vX.Y.Z` tags.
+- Tour: no new step.
+
 ---
 
 ## Testing feedback, batch 5 (collected 2026-11-19)
