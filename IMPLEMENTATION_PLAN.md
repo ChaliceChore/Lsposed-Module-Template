@@ -715,7 +715,7 @@ libxposed 102, checkout v7.0.1) is already the newest stable.
   ones that are git repos; push only after the user confirms. A release (tag) is not part
   of this phase.
 
-## Phase N: In-app updater and update check (planned 2026-11-20, not started)
+## Phase N: In-app updater, update check and more optional parts (planned 2026-11-20, not started)
 
 Today the Version row in About asks GitHub for the latest release and only opens the release
 page. This phase downloads and installs the update inside the app, and adds a background check.
@@ -750,8 +750,41 @@ The template itself has no GitHub releases (code only), so all of it sits behind
   No download or install without a tap.
 - Later option: include pre-releases (`/releases` instead of `/releases/latest`).
 
-### N4. Docs and tour
-- README: the switch, the `.apk` asset rule (one APK per release, release-signed).
+### N4. More optional parts
+New switches in `ModuleConfig` unless noted. The template turns them all on (except RELEASES)
+so every part can still be tested.
+- **Internet** (`module.network` gradle property, since the manifest can't read Kotlin): off
+  removes the `INTERNET` permission and everything that needs it (Version check, updater,
+  update check, More modules, module icons). Off needs RELEASES off too; the build fails
+  with a clear message otherwise. Selling point for ad-block modules.
+- **Feature health** (`HEALTH`): off hides the Help row, the alerts switch and the alert
+  notification channel, and skips the hook's load report.
+- **Debug logging** (`DEBUG_LOG`): off hides the switch and its "what's logged" row; the hook's
+  log calls become no-ops.
+- **Restart mode** (`RESTART`: ROOT, REBOOT, NONE): ROOT is today's root force-stop; REBOOT shows
+  "Reboot to load" in the apply sheet with no restart button; NONE for hooks that reload on
+  their own (no restart step at all). The RESTART/LIVE tags follow it.
+- **Launcher icon setting** (`LAUNCHER_ICON`): off hides the Launcher section in Appearance, for
+  modules opened only from LSPosed (the alias stays disabled).
+- **Changelog row** (`CHANGELOG`): off hides the row, for repos without a CHANGELOG file.
+- **Always on in every module:** More modules (user, 2026-11-20). No switch.
+- **Hidden on their own, no switch:** the Language picker with one language; the Home layout
+  choice with two or fewer categories; the Data screen when Back up and Reset are both off
+  (already done).
+- Tour steps for parts that are off are left out (the tour already does this for Search and
+  Try it).
+
+### N5. Features section optional
+- For modules where everything is always on (no settings): off when the module defines no
+  categories. Derived from the empty category list instead of a separate switch.
+- Off also turns off what only makes sense with settings: the apply sheet, Search, Reset,
+  Back up and restore, the master toggle's "settings" wording, and the Features tour step.
+- Home must still show something: Features off requires ALWAYS_ON on (check at startup in
+  debug builds, plus a note in ModuleConfig).
+
+### N6. Docs and tour
+- README: every switch (N1, N4, N5), the `.apk` asset rule (one APK per release,
+  release-signed), and which combinations are allowed.
 - GITHUB_RELEASE.md: releases must attach exactly one signed APK and use `vX.Y.Z` tags.
 - Tour: no new step.
 
