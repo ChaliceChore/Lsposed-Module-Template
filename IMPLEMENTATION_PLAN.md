@@ -6,6 +6,38 @@ starts when you say **go**.
 
 All decisions are settled.
 
+## Roadmap for the remaining work (2026-11-20)
+
+Everything still open, in the order it will be built. Each step ends in one commit with
+`assembleDebug` passing; a checkpoint means an install on your phone for review.
+
+| # | Step | What | Waits on |
+|---|------|------|----------|
+| 1 | **O1. Small fixes** | Batch 5 item 1 (About bottom padding: drop the extra 24 dp after Licences). The 4 material3 deprecation warnings (`Slider` ×2, `Icons.Outlined.HelpOutline`, `rememberModalBottomSheetState`). | — |
+| 2 | **O2. Licences grouped** | L1 item 7, second try: group entries in our own LicensesScreen by groupId (expandable rows), since the plugin's MERGE rule didn't change the count. Count before and after. | — |
+| | *Checkpoint 1* | About and Licences on the phone. | |
+| 3 | **N1. Releases switch** | Version row without a check when off; What's new hidden. | — |
+| 4 | **N4. More optional parts** | Internet, Feature health, Debug logging, Restart mode, Launcher icon setting, Changelog row; auto-hidden Language picker and Home layout choice; tour steps follow. | N1 |
+| 5 | **N5. Features optional** | Derived from an empty category list; cascades to apply sheet, Search, Reset, Back up; requires Always on. | N4 |
+| | *Checkpoint 2* | Template with everything on, then a test build with each switch off. | |
+| 6 | **N2. Download and install** | Update dialog, download, checks, PackageInstaller, optional root install, restart hint. Tested against a module repo with releases (debug build only). | N1 |
+| 7 | **N3. Background check** | Frequency setting, JobScheduler job, notification. | N2 |
+| | *Checkpoint 3* | Update flow end to end on the phone. | |
+| 8 | **H1–H3 + N6. Docs** | Issue forms (`.github/ISSUE_TEMPLATE/`, field ids match the app), README for `ModuleConfig`, every switch, RESTART/LIVE tags, feature health, the "Start a new module" checklist. GITHUB_RELEASE.md: topic, `icon.png`, one signed APK per release. (H4 is already done.) | N5, N3 |
+| 9 | **G1–G2. Translations** | 12 languages, RTL check for Arabic, Weblate readiness. Last code step, because N adds strings. | 8 |
+| | *Final checkpoint* | Full review; the template leaves its testing phase. | you |
+| 10 | **M4. Roll out the toolchain** | Gradle, AGP, Kotlin bumps in each module. | testing done |
+| 11 | **Adoption Doc** | How each module adopts the template. | 10 |
+
+**Waiting on you, not scheduled:**
+- **Back up and restore dialogs:** a first version only (E4). Send design notes when ready
+  and they slot in after step 2.
+- **"What's new" tour after an update** (K5 option): best built after N3, since it shares the
+  "version changed" check. Say if you want it; it would go between steps 7 and 8.
+- **New testing feedback** goes into batch 5 and is planned into O1/O2 or a new step.
+
+---
+
 ## Principles
 
 - **Foundations first.** The model, hook and theme come before the screens, so the screens are
