@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -78,7 +77,17 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
-import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
+import com.mikepenz.aboutlibraries.entity.Library
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.height
 import io.github.chalicechore.moduletemplate.BuildConfig
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.ui.component.AdaptiveButtonRow
@@ -505,16 +514,120 @@ private fun SupportButtons(
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
     val libraries by produceLibraries(R.raw.aboutlibraries)
-    val listState = rememberLazyListState()
+    // One row per Maven group (androidx.compose.ui, ...) instead of one per artifact: tap a
+    // group to list its libraries, tap a library for its licence.
+    val groups =
+        remember(libraries) {
+            libraries
+                ?.libraries
+                .orEmpty()
+                .groupBy { it.uniqueId.substringBefore(':') }
+                .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+                .map { (group, libs) -> group to libs.sortedBy { it.name.lowercase() } }
+        }
+    var expanded by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    var shown by remember { mutableStateOf<Library?>(null) }
     DetailScaffold(
         title = stringResource(R.string.about_licenses),
         onBack = onBack,
     ) { contentPadding ->
-        LibrariesContainer(
-            libraries = libraries,
+        LazyColumn(
             modifier = Modifier.centeredContentWidth(),
-            lazyListState = listState,
             contentPadding = contentPadding,
-        )
+            verticalArrangement = Arrangement.spacedBy(Tokens.RowGap),
+        ) {
+            items(groups, key = { it.first }) { (group, libs) ->
+                val open = group in expanded
+                val single = libs.size == 1
+                val rows =
+                    buildList<@Composable (Shape) -> Unit> {
+                        add { shape ->
+                            NavigationRow(
+                                shape = shape,
+                                icon = if (single) Icons.Outlined.Description else if (open) Icons.Outlined.FolderOpen else Icons.Outlined.Folder,
+                                title = if (single) libs.first().name else group,
+                                summary =
+                                    if (single) {
+                                        listOfNotNull(group, libs.first().artifactVersion, licenseNames(libs)).joinToString(" · ")
+                                    } else {
+                                        pluralStringResource(R.plurals.licenses_group_summary, libs.size, libs.size, licenseNames(libs).orEmpty())
+                                    },
+                                trailing = if (single) RowTrailing.Chevron else RowTrailing.None,
+                                onClick = {
+                                    if (single) {
+                                        shown = libs.first()
+                                    } else {
+                                        expanded = if (open) expanded - group else expanded + group
+                                    }
+                                },
+                            )
+                        }
+                        if (open && !single) {
+                            libs.forEach { lib ->
+                                add { shape ->
+                                    NavigationRow(
+                                        shape = shape,
+                                        icon = Icons.Outlined.Description,
+                                        title = lib.name,
+                                        summary = listOfNotNull(lib.artifactVersion, licenseNames(listOf(lib))).joinToString(" · "),
+                                        onClick = { shown = lib },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                RowGroup(rows = rows, modifier = Modifier.animateItem())
+            }
+        }
     }
+    shown?.let { lib -> LicenseDialog(lib, onDismiss = { shown = null }) }
+}
+
+private fun licenseNames(libs: List<Library>): String? =
+    libs
+        .flatMap { lib -> lib.licenses.map { it.spdxId ?: it.name } }
+        .distinct()
+        .joinToString(", ")
+        .ifEmpty { null }
+
+@Composable
+private fun LicenseDialog(
+    library: Library,
+    onDismiss: () -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val website = library.website ?: library.scm?.url
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(library.name) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    listOfNotNull(library.uniqueId, library.artifactVersion).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                library.licenses.forEach { license ->
+                    Spacer(Modifier.height(12.dp))
+                    Text(license.name, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        license.licenseContent?.takeIf { it.isNotBlank() } ?: license.url.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_done)) }
+        },
+        dismissButton =
+            website?.let { url ->
+                {
+                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                        Text(stringResource(R.string.licenses_website))
+                    }
+                }
+            },
+    )
 }

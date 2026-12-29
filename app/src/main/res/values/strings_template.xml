@@ -71,6 +71,11 @@
     <string name="dialog_ok">OK</string>
     <string name="dialog_done">Done</string>
     <string name="dialog_cancel">Cancel</string>
+    <plurals name="licenses_group_summary">
+        <item quantity="one">%1$d library · %2$s</item>
+        <item quantity="other">%1$d libraries · %2$s</item>
+    </plurals>
+    <string name="licenses_website">Website</string>
 
     <!-- Apply sheet -->
     <plurals name="pending_changes">
