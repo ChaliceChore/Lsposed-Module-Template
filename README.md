@@ -31,9 +31,49 @@ The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hx
   before the module was enabled, or it still runs an older build after an update or reinstall
   (the hook reports the module APK path it was loaded from, and a LIVE switch that is on but
   missing from the report counts too).
-- **Appearance**: System, Light or Dark theme, dynamic color, and a switch to hide the launcher icon.
+- **Appearance**: System, Light or Dark theme, dynamic color, pure black, Reduce animations, and a
+  switch to hide the launcher icon.
 - **About**: an identity card (morphing logo, version and license chips, two buttons), link rows
-  and open source licenses.
+  and open source licenses (grouped by Maven group). For modules that publish GitHub releases:
+  an update check, an in-app updater (download, check, install) and a background check
+  (daily, weekly or monthly) that notifies about a new version.
+
+## Optional parts
+
+Every optional part is switched in one place. The template turns everything on except releases,
+so each part can be tested.
+
+In `gradle.properties` (they change the manifest or BuildConfig):
+
+| Property | Default | What it does |
+|---|---|---|
+| `module.releases` | `false` | The module publishes signed APKs as GitHub releases. Turns on the update check, the in-app updater, the background check and the What's new row. |
+| `module.releases.debugRepo` | | Debug builds only, with releases off: check this repo instead, to try the update flow. |
+| `module.network` | `true` | `false` removes the INTERNET permission and hides what needs it (update check, More modules). Needs `module.releases=false`; the build fails otherwise. |
+| `module.translate` | | Weblate URL for "Help translate". Empty hides the row. |
+
+The updater's permissions (`REQUEST_INSTALL_PACKAGES` and the background job's) come from
+`app/src/updater/AndroidManifest.xml`, merged only into builds that have an update repo.
+
+In `ModuleConfig.kt`:
+
+| Switch | What it does |
+|---|---|
+| `SEARCH` | Search field on Home. |
+| `ALWAYS_ON` | The read-only "Always on" section on Home. |
+| `BACKUP_RESTORE`, `RESET` | Back up and restore, and the reset rows. |
+| `DEMO_COMPONENTS` | The Components demo category. Delete it in a real module. |
+| `STATUS_PREVIEW` | Debug builds: long-press the status card to preview every state. **Turn it off in a real module.** |
+| `HEALTH` | Feature health row, screen, alert notification and the tappable "features failed" status. |
+| `DEBUG_LOG` | Debug logging rows, and the hook's verbose log. |
+| `RESTART` | `ROOT` force-stops the target (default). `REBOOT` reboots the phone after a confirmation, for system hooks, with reboot wording everywhere. `NONE` has no restart step. |
+| `LAUNCHER_ICON` | "Show in launcher" in Appearance. |
+| `CHANGELOG` | The Changelog row in About (needs a CHANGELOG.md). |
+| `tour`, `tryIt`, `defaultHomeLayout` | First-launch tour steps, the Try it button, the starting Home layout. |
+| `FEATURES` | Not a switch: on when the module defines categories. With none, Features, Search, Reset and their tour step disappear, and `ALWAYS_ON` must be on. |
+
+These hide themselves: the language picker with one language, and the Home layout choice with two
+or fewer categories. More modules is in every module that has internet access.
 
 ## Start a new module from it
 
@@ -44,7 +84,9 @@ The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hx
 4. Replace the placeholder settings in `prefs/FeatureSettings.kt`, `ui/Catalog.kt` and
    `strings.xml`.
 5. Write the hooks in `ModuleMain.onPackageReady`.
-6. Pick a restart strategy in `ModuleApp.targetRestarter`. The default is a root `am force-stop`.
+6. Pick the restart mode (`ModuleConfig.RESTART`), and go through the other switches in
+   [Optional parts](#optional-parts). Turn `STATUS_PREVIEW` and `DEMO_COMPONENTS` off.
+   If the module publishes APK releases, set `module.releases=true`.
 7. Replace the launcher icon in `res/drawable/ic_launcher_foreground.xml` and
    `values/ic_launcher_background.xml`.
 
