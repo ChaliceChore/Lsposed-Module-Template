@@ -216,6 +216,9 @@ androidComponents {
     onVariants { variant ->
         // module.network=false: merge a manifest that removes the INTERNET permission.
         if (!network) variant.sources.manifests.addStaticManifestFile("src/noNetwork/AndroidManifest.xml")
+        // An update repo for this build type: merge the updater's permissions and receiver.
+        val updateRepo = if (variant.buildType == "release") releaseUpdateRepo else debugUpdateRepo
+        if (updateRepo.isNotEmpty()) variant.sources.manifests.addStaticManifestFile("src/updater/AndroidManifest.xml")
         variant.sources.resources?.addGeneratedSourceDirectory(
             generateXposedModuleProp,
             GenerateXposedModuleProp::outputDir,

@@ -96,6 +96,7 @@ import io.github.chalicechore.moduletemplate.ui.component.DetailScaffold
 import io.github.chalicechore.moduletemplate.ui.component.MorphingLogo
 import io.github.chalicechore.moduletemplate.ui.component.NavigationRow
 import io.github.chalicechore.moduletemplate.ui.component.RowGroup
+import io.github.chalicechore.moduletemplate.ui.component.UpdateDialog
 import io.github.chalicechore.moduletemplate.ui.component.ReadOnlyRow
 import io.github.chalicechore.moduletemplate.ui.component.RowTrailing
 import io.github.chalicechore.moduletemplate.ui.component.centeredContentWidth
@@ -364,16 +365,20 @@ private fun VersionRow(
             is UpdateCheck.Available -> stringResource(R.string.about_update_available, installed, "v${c.release.version}")
             UpdateCheck.Failed -> stringResource(R.string.about_update_failed, installed)
         }
+    var showUpdate by remember { mutableStateOf(false) }
+    (check as? UpdateCheck.Available)?.takeIf { showUpdate }?.let { c ->
+        UpdateDialog(release = c.release, onOpenUrl = onOpenUrl, onDismiss = { showUpdate = false })
+    }
     NavigationRow(
         shape = shape,
         icon = Icons.Outlined.Info,
         title = stringResource(R.string.about_version_title),
         summary = summary,
-        trailing = if (check is UpdateCheck.Available) RowTrailing.External else RowTrailing.None,
+        trailing = if (check is UpdateCheck.Available) RowTrailing.Chevron else RowTrailing.None,
         onClick = {
-            when (val c = check) {
+            when (check) {
                 is UpdateCheck.Available -> {
-                    onOpenUrl(c.release.url)
+                    showUpdate = true
                 }
 
                 UpdateCheck.Checking -> {}

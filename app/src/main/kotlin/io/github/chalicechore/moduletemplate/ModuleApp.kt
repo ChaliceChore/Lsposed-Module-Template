@@ -17,6 +17,8 @@ import io.github.chalicechore.moduletemplate.prefs.FrameworkConnection
 import io.github.chalicechore.moduletemplate.prefs.HookStatusRepository
 import io.github.chalicechore.moduletemplate.prefs.PrefsRepository
 import io.github.chalicechore.moduletemplate.prefs.RootRebooter
+import io.github.chalicechore.moduletemplate.prefs.UpdatePrefs
+import io.github.chalicechore.moduletemplate.update.Updater
 import io.github.chalicechore.moduletemplate.prefs.RootTargetRestarter
 import io.github.chalicechore.moduletemplate.prefs.TargetRestarter
 import io.github.libxposed.service.XposedServiceHelper
@@ -32,6 +34,11 @@ class ModuleApp : Application() {
             RestartMode.NONE -> TargetRestarter { true }
         }
     }
+
+    /** Downloads and installs app updates (Phase N). */
+    val updater: Updater by lazy { Updater(this) }
+
+    val updatePrefs: UpdatePrefs by lazy { UpdatePrefs(getSharedPreferences(UpdatePrefs.FILE, MODE_PRIVATE)) }
 
     val prefsRepository: PrefsRepository by lazy {
         PrefsRepository(

@@ -76,6 +76,28 @@
         <item quantity="other">%1$d libraries · %2$s</item>
     </plurals>
     <string name="licenses_website">Website</string>
+    <!-- In-app updater (ui/component/UpdateDialog.kt) -->
+    <string name="update_dialog_title">Update to %1$s</string>
+    <string name="update_size">%1$s download</string>
+    <string name="update_notes_empty">No release notes.</string>
+    <string name="update_root_title">Install with root</string>
+    <string name="update_root_summary">Skip Android\'s confirmation</string>
+    <string name="update_action">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_release_page">Release page</string>
+    <string name="update_try_again">Try again</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_verifying">Checking the download…</string>
+    <string name="update_installing">Installing… Android may ask you to confirm.</string>
+    <string name="update_permission_body">Android asks once: allow %1$s to install unknown apps, then come back and tap Update again.</string>
+    <string name="update_permission_open">Open settings</string>
+    <string name="update_failed_no_apk">This release has no APK to install. Open the release page instead.</string>
+    <string name="update_failed_download">The download failed. Check the connection and try again.</string>
+    <string name="update_failed_checksum">The download is damaged: its checksum doesn\'t match. Try again.</string>
+    <string name="update_failed_package">The downloaded file isn\'t an update for this app.</string>
+    <string name="update_failed_older">The downloaded file isn\'t newer than the installed version.</string>
+    <string name="update_failed_key">This update is signed with a different key than the installed app, so Android won\'t install it over this one. Uninstall this version, then install the update from the release page.</string>
+    <string name="update_failed_install">Android didn\'t install the update. %1$s</string>
 
     <!-- Apply sheet -->
     <plurals name="pending_changes">

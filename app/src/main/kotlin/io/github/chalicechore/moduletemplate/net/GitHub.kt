@@ -12,6 +12,8 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import kotlinx.coroutines.ensureActive
 
 /** Topic that marks a repo as one of the author's LSPosed modules (see GITHUB_RELEASE.md). */
 const val MODULE_TOPIC = "lsposed-module"
@@ -19,9 +21,23 @@ const val MODULE_TOPIC = "lsposed-module"
 /** The repo owner from `module.repo`, e.g. "ChaliceChore". */
 val RepoOwner: String = BuildConfig.REPO.substringBefore('/')
 
+/**
+ * @property apk the release's APK file, or null if it has none.
+ * @property notes the release text (Markdown), shown in the update dialog.
+ */
 data class LatestRelease(
     val version: String,
     val url: String,
+    val apk: ReleaseApk? = null,
+    val notes: String = "",
+)
+
+/** @property sha256 lowercase hex checksum GitHub lists for the file, if any. */
+data class ReleaseApk(
+    val name: String,
+    val url: String,
+    val size: Long,
+    val sha256: String?,
 )
 
 data class ModuleRepo(
@@ -48,7 +64,72 @@ object GitHub {
             LatestRelease(
                 version = json.getString("tag_name").removePrefix("v"),
                 url = json.getString("html_url"),
+                apk = releaseApk(json.optJSONArray("assets")),
+                notes = json.optString("body").takeUnless { it == "null" }.orEmpty(),
             )
+        }
+
+    /** The release's APK: the only .apk file, or the first one without "debug" in its name. */
+    private fun releaseApk(assets: JSONArray?): ReleaseApk? {
+        val apks =
+            (0 until (assets?.length() ?: 0))
+                .map { assets!!.getJSONObject(it) }
+                .filter { it.getString("name").endsWith(".apk", ignoreCase = true) }
+        val asset = apks.firstOrNull { !it.getString("name").contains("debug", ignoreCase = true) } ?: apks.firstOrNull()
+        return asset?.let {
+            ReleaseApk(
+                name = it.getString("name"),
+                url = it.getString("browser_download_url"),
+                size = it.optLong("size"),
+                sha256 =
+                    it
+                        .optString("digest")
+                        .takeIf { d -> d.startsWith("sha256:") }
+                        ?.removePrefix("sha256:")
+                        ?.lowercase(),
+            )
+        }
+    }
+
+    /**
+     * Downloads [url] into [target], reporting progress from 0 to 1, and returns the file's
+     * SHA-256 (lowercase hex). Runs until done or the coroutine is cancelled.
+     */
+    suspend fun download(
+        url: String,
+        target: File,
+        size: Long,
+        onProgress: (Float) -> Unit,
+    ): String =
+        withContext(Dispatchers.IO) {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.setRequestProperty("User-Agent", "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}")
+            try {
+                if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode} for $url")
+                val total = connection.contentLengthLong.takeIf { it > 0 } ?: size
+                val digest = MessageDigest.getInstance("SHA-256")
+                target.parentFile?.mkdirs()
+                connection.inputStream.use { input ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        while (true) {
+                            ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            digest.update(buffer, 0, read)
+                            done += read
+                            if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                        }
+                    }
+                }
+                digest.digest().joinToString("") { "%02x".format(it) }
+            } finally {
+                connection.disconnect()
+            }
         }
 
     /** The owner's public, active, non-fork repos tagged [MODULE_TOPIC], except this module. */
