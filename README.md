@@ -1,6 +1,6 @@
 # LSPosed Module Template
 
-A shared base for LSPosed (libxposed API 102) modules that have a settings app. It includes a
+A shared base for LSPosed (libxposed API 101 and later, built against 102) modules that have a settings app. It includes a
 Material 3 Expressive settings UI, a hook entry point, and the build setup.
 
 The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hxreborn/playstore-adblock)

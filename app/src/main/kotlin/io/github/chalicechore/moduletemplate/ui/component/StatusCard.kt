@@ -72,6 +72,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.BuildConfig
+import io.github.chalicechore.moduletemplate.ModuleConfig
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
@@ -298,9 +299,11 @@ fun StatusCard(
     onOpenHealth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Debug builds only: -1 shows the real state, 0+ an entry of previewContents().
+    // Debug builds with ModuleConfig.STATUS_PREVIEW only: -1 shows the real state, 0+ an entry
+    // of previewContents().
+    val statusPreview = BuildConfig.DEBUG && ModuleConfig.STATUS_PREVIEW
     var preview by remember { mutableIntStateOf(-1) }
-    val previews = if (BuildConfig.DEBUG) previewContents() else emptyList()
+    val previews = if (statusPreview) previewContents() else emptyList()
     val content = previews.getOrNull(preview) ?: statusContent(state)
     val colors = MaterialTheme.colorScheme
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -323,7 +326,7 @@ fun StatusCard(
                         .weight(1f)
                         .fillMaxHeight()
                         .then(
-                            if (BuildConfig.DEBUG) {
+                            if (statusPreview) {
                                 Modifier.combinedClickable(
                                     onClick = { if (healthTappable) onOpenHealth() },
                                     onLongClick = {

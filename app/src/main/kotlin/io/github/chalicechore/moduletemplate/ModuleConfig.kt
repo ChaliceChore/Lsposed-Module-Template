@@ -41,6 +41,12 @@ object ModuleConfig {
      */
     const val ALWAYS_ON = true
 
+    /**
+     * Debug builds only: long-press the status side of the Home status card to step through
+     * every state, for checking their look. Turn it off in a real module.
+     */
+    const val STATUS_PREVIEW = true
+
     /** "Back up and restore" in About. */
     const val BACKUP_RESTORE = true
 

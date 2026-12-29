@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -260,7 +261,7 @@ fun DurationRow(
                     FilledTonalIconButton(onClick = { nudge(-1) }, enabled = seconds > range.first) {
                         Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.duration_less))
                     }
-                    Slider(
+                    ValueSlider(
                         value = picked,
                         onValueChange = { picked = it },
                         valueRange = range.first.toFloat()..range.last.toFloat(),
@@ -353,4 +354,21 @@ fun TryOutCard(
             )
         }
     }
+}
+
+/**
+ * A slider driven by [value], like the old value-based Slider (deprecated in material3 1.5):
+ * the state follows [value], and drags go to [onValueChange].
+ */
+@Composable
+fun ValueSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    steps: Int = 0,
+) {
+    val state = remember(valueRange, steps) { SliderState(value, steps, valueRange) }
+    if (state.value != value) state.value = value
+    Slider(state = state, onValueChange = onValueChange, modifier = modifier)
 }

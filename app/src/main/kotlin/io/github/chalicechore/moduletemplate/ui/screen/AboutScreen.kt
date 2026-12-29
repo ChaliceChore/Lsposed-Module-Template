@@ -299,7 +299,6 @@ private fun LinkRows(
                     onClick = onOpenLicenses,
                 )
             },
-        modifier = Modifier.padding(bottom = 24.dp),
     )
 }
 
