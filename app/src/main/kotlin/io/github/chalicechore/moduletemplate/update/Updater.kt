@@ -81,6 +81,9 @@ class Updater(
     val state: StateFlow<UpdateState> = mutableState.asStateFlow()
     private var job: Job? = null
 
+    /** Set when the "update available" notification is tapped; About picks it up. */
+    val openRequested = MutableStateFlow(false)
+
     private val apkFile get() = File(context.cacheDir, "update/update.apk")
 
     fun start(

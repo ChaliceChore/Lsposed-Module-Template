@@ -194,3 +194,18 @@ object GitHub {
         return connection
     }
 }
+
+/** Compares dotted version numbers ("1.10.0" > "1.9.2"); anything non-numeric counts as 0. */
+fun isNewerVersion(
+    candidate: String,
+    current: String,
+): Boolean {
+    fun parts(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    val a = parts(candidate)
+    val b = parts(current)
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val diff = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+        if (diff != 0) return diff > 0
+    }
+    return false
+}

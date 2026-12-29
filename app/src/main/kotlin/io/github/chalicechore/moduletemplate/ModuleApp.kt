@@ -18,6 +18,7 @@ import io.github.chalicechore.moduletemplate.prefs.HookStatusRepository
 import io.github.chalicechore.moduletemplate.prefs.PrefsRepository
 import io.github.chalicechore.moduletemplate.prefs.RootRebooter
 import io.github.chalicechore.moduletemplate.prefs.UpdatePrefs
+import io.github.chalicechore.moduletemplate.update.UpdateCheckJob
 import io.github.chalicechore.moduletemplate.update.Updater
 import io.github.chalicechore.moduletemplate.prefs.RootTargetRestarter
 import io.github.chalicechore.moduletemplate.prefs.TargetRestarter
@@ -115,5 +116,6 @@ class ModuleApp : Application() {
             }
         }
         XposedServiceHelper.registerListener(frameworkConnection)
+        UpdateCheckJob.sync(this, updatePrefs.current().frequency)
     }
 }

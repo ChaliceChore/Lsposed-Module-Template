@@ -78,6 +78,14 @@
     <string name="licenses_website">Website</string>
     <!-- In-app updater (ui/component/UpdateDialog.kt) -->
     <string name="update_dialog_title">Update to %1$s</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_check_off">Off</string>
+    <string name="update_check_daily">Every day</string>
+    <string name="update_check_weekly">Every week</string>
+    <string name="update_check_monthly">Every month</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_notification_title">%1$s %2$s is available</string>
+    <string name="update_notification_body">Tap to update.</string>
     <string name="update_size">%1$s download</string>
     <string name="update_notes_empty">No release notes.</string>
     <string name="update_root_title">Install with root</string>

@@ -1,5 +1,6 @@
 package io.github.chalicechore.moduletemplate
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
@@ -20,5 +21,22 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.uiState.value is UiState.Loading }
         setContent { SettingsApp(viewModel) }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** The "update available" notification opens About and its update dialog. */
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) != true) return
+        intent.removeExtra(EXTRA_OPEN_UPDATE)
+        (application as ModuleApp).updater.openRequested.value = true
+    }
+
+    companion object {
+        const val EXTRA_OPEN_UPDATE = "open_update"
     }
 }

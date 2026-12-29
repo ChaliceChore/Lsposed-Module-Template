@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Shape
 import io.github.chalicechore.moduletemplate.net.GitHub
 import io.github.chalicechore.moduletemplate.net.LatestRelease
+import io.github.chalicechore.moduletemplate.net.isNewerVersion
 import io.github.chalicechore.moduletemplate.net.RepoOwner
 import io.github.chalicechore.moduletemplate.ui.component.SectionHeader
 import kotlinx.coroutines.launch
@@ -91,6 +92,23 @@ import androidx.compose.foundation.layout.height
 import io.github.chalicechore.moduletemplate.BuildConfig
 import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.R
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import io.github.chalicechore.moduletemplate.prefs.UpdateFrequency
+import io.github.chalicechore.moduletemplate.update.UpdateCheckJob
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chalicechore.moduletemplate.ModuleApp
 import io.github.chalicechore.moduletemplate.ui.component.AdaptiveButtonRow
 import io.github.chalicechore.moduletemplate.ui.component.DetailScaffold
 import io.github.chalicechore.moduletemplate.ui.component.MorphingLogo
@@ -102,7 +120,6 @@ import io.github.chalicechore.moduletemplate.ui.component.RowTrailing
 import io.github.chalicechore.moduletemplate.ui.component.centeredContentWidth
 import io.github.chalicechore.moduletemplate.ui.component.rememberLogoPulse
 import io.github.chalicechore.moduletemplate.ui.theme.Tokens
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // Links come from module.repo / module.license in gradle.properties.
@@ -214,6 +231,7 @@ private fun LinkRows(
         rows =
             listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape -> VersionRow(shape, about.versionName, onOpenUrl) },
+                if (BuildConfig.UPDATE_REPO.isNotEmpty()) ({ shape -> UpdateFrequencyRow(shape) }) else null,
                 // Only modules that publish GitHub releases (module.releases) have release notes.
                 if (BuildConfig.RELEASES) {
                     { shape ->
@@ -366,6 +384,23 @@ private fun VersionRow(
             UpdateCheck.Failed -> stringResource(R.string.about_update_failed, installed)
         }
     var showUpdate by remember { mutableStateOf(false) }
+    val updater = (LocalContext.current.applicationContext as ModuleApp).updater
+    suspend fun runCheck() {
+        check = UpdateCheck.Checking
+        check =
+            runCatching { GitHub.latestRelease() }.fold(
+                onSuccess = { if (isNewerVersion(it.version, versionName)) UpdateCheck.Available(it) else UpdateCheck.Latest },
+                onFailure = { UpdateCheck.Failed },
+            )
+    }
+    // Opened from the "update available" notification: check, then show the update.
+    val openRequested by updater.openRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(openRequested) {
+        if (!openRequested) return@LaunchedEffect
+        updater.openRequested.value = false
+        runCheck()
+        if (check is UpdateCheck.Available) showUpdate = true
+    }
     (check as? UpdateCheck.Available)?.takeIf { showUpdate }?.let { c ->
         UpdateDialog(release = c.release, onOpenUrl = onOpenUrl, onDismiss = { showUpdate = false })
     }
@@ -384,34 +419,13 @@ private fun VersionRow(
                 UpdateCheck.Checking -> {}
 
                 else -> {
-                    check = UpdateCheck.Checking
-                    scope.launch {
-                        check =
-                            runCatching { GitHub.latestRelease() }.fold(
-                                onSuccess = { if (isNewer(it.version, versionName)) UpdateCheck.Available(it) else UpdateCheck.Latest },
-                                onFailure = { UpdateCheck.Failed },
-                            )
-                    }
+                    scope.launch { runCheck() }
                 }
             }
         },
     )
 }
 
-/** Compares dotted version numbers ("1.10.0" > "1.9.2"); anything non-numeric counts as 0. */
-private fun isNewer(
-    candidate: String,
-    current: String,
-): Boolean {
-    fun parts(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-    val a = parts(candidate)
-    val b = parts(current)
-    for (i in 0 until maxOf(a.size, b.size)) {
-        val diff = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
-        if (diff != 0) return diff > 0
-    }
-    return false
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -657,3 +671,78 @@ private fun LicenseDialog(
             },
     )
 }
+
+/** "Check for updates": how often the background job looks for a new release. */
+@Composable
+private fun UpdateFrequencyRow(shape: Shape) {
+    val context = LocalContext.current
+    val app = context.applicationContext as ModuleApp
+    val settings by app.updatePrefs.observe().collectAsStateWithLifecycle(app.updatePrefs.current())
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun save(frequency: UpdateFrequency) {
+        scope.launch(Dispatchers.IO) {
+            app.updatePrefs.setFrequency(frequency)
+            UpdateCheckJob.sync(app, frequency)
+        }
+    }
+    // The check only tells you through a notification, so ask for that permission when needed.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    NavigationRow(
+        shape = shape,
+        icon = Icons.Outlined.Update,
+        title = stringResource(R.string.update_check_title),
+        summary = stringResource(settings.frequency.labelRes),
+        trailing = RowTrailing.None,
+        onClick = { choosing = true },
+    )
+    if (choosing) {
+        var selected by rememberSaveable { mutableStateOf(settings.frequency) }
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.update_check_title)) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    UpdateFrequency.entries.forEach { frequency ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .selectable(selected = selected == frequency, role = Role.RadioButton) { selected = frequency },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected == frequency, onClick = null)
+                            Spacer(Modifier.width(16.dp))
+                            Text(stringResource(frequency.labelRes), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    choosing = false
+                    save(selected)
+                    if (selected != UpdateFrequency.OFF &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }) { Text(stringResource(R.string.dialog_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.dialog_cancel)) }
+            },
+        )
+    }
+}
+
+private val UpdateFrequency.labelRes: Int
+    get() =
+        when (this) {
+            UpdateFrequency.OFF -> R.string.update_check_off
+            UpdateFrequency.DAILY -> R.string.update_check_daily
+            UpdateFrequency.WEEKLY -> R.string.update_check_weekly
+            UpdateFrequency.MONTHLY -> R.string.update_check_monthly
+        }

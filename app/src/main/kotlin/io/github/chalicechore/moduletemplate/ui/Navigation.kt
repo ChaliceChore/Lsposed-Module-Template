@@ -42,6 +42,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.chalicechore.moduletemplate.BuildConfig
+import androidx.compose.ui.platform.LocalContext
+import io.github.chalicechore.moduletemplate.ModuleApp
 import io.github.chalicechore.moduletemplate.RestartMode
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -303,6 +305,11 @@ private fun SettingsNavigation(
                     ),
             )
         }
+    // The "update available" notification: open About, which checks and shows the update.
+    val updateRequested by (LocalContext.current.applicationContext as ModuleApp).updater.openRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(updateRequested) {
+        if (updateRequested && backStack.lastOrNull() != Destination.About) backStack.add(Destination.About)
+    }
     // RestartMode.REBOOT: rebooting the phone is drastic, so ask first.
     var pendingReboot by remember { mutableStateOf<(() -> Unit)?>(null) }
     val confirmIfReboot = { action: () -> Unit ->
