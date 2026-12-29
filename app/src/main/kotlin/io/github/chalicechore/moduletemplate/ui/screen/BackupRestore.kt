@@ -185,7 +185,7 @@ private fun DataGroup(
     onRestoreSettings: (FeatureSettings) -> Unit,
     onRestoreAppearance: (Appearance) -> Unit,
     backupRestore: Boolean = ModuleConfig.BACKUP_RESTORE,
-    reset: Boolean = ModuleConfig.RESET,
+    reset: Boolean = ModuleConfig.RESET && ModuleConfig.FEATURES,
 ) {
     if (!backupRestore && !reset) return
     var resetting by remember { mutableStateOf<Backup?>(null) }

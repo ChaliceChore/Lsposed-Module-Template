@@ -3,6 +3,7 @@ package io.github.chalicechore.moduletemplate
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
+import io.github.chalicechore.moduletemplate.prefs.FeatureCategory
 import io.github.chalicechore.moduletemplate.ui.tour.TourScroll
 import io.github.chalicechore.moduletemplate.ui.tour.TourStep
 import io.github.chalicechore.moduletemplate.ui.tour.TourTarget
@@ -44,6 +45,14 @@ enum class RestartMode {
  * URL for "Help translate"; empty hides the row).
  */
 object ModuleConfig {
+    /**
+     * The Features section on Home. Not a switch: it is on when the module defines categories.
+     * A module where everything is always on deletes every FeatureCategory (and FeatureSwitch),
+     * which also hides what only settings need: Search, Reset and the Features tour step.
+     * ALWAYS_ON must then be on, or Home would be empty.
+     */
+    val FEATURES: Boolean get() = FeatureCategory.entries.isNotEmpty()
+
     /** Search field on Home. Worth it only for modules with many settings. */
     const val SEARCH = true
 
@@ -105,8 +114,8 @@ object ModuleConfig {
                     scroll = TourScroll.TOP,
                 ),
             )
-            add(TourStep(TourTarget.FEATURES, R.string.tour_features_title, R.string.tour_features_body, scroll = TourScroll.TOP))
-            if (SEARCH) add(TourStep(TourTarget.SEARCH, R.string.tour_search_title, R.string.tour_search_body))
+            if (FEATURES) add(TourStep(TourTarget.FEATURES, R.string.tour_features_title, R.string.tour_features_body, scroll = TourScroll.TOP))
+            if (SEARCH && FEATURES) add(TourStep(TourTarget.SEARCH, R.string.tour_search_title, R.string.tour_search_body))
             if (tryIt != null) add(TourStep(TourTarget.TRY_IT, R.string.tour_try_title, R.string.tour_try_body))
             add(TourStep(TourTarget.APP, R.string.tour_app_title, R.string.tour_app_body, scroll = TourScroll.BOTTOM))
             add(TourStep(TourTarget.SHEET, R.string.tour_sheet_title, restartRes(R.string.tour_sheet_body)))

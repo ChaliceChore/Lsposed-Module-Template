@@ -102,6 +102,11 @@ class ModuleApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            check(ModuleConfig.FEATURES || ModuleConfig.ALWAYS_ON) {
+                "Home would be empty: a module without feature categories needs ModuleConfig.ALWAYS_ON"
+            }
+        }
         XposedServiceHelper.registerListener(frameworkConnection)
     }
 }

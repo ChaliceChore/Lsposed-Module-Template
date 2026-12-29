@@ -223,6 +223,7 @@ fun HomeScreen(
                     )
                 }
             }
+            if (ModuleConfig.FEATURES) {
             item(key = "features_header", contentType = "header") {
                 SectionHeader(stringResource(R.string.section_features))
             }
@@ -276,6 +277,7 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = Tokens.ScreenMargin).padding(top = 16.dp),
                     )
                 }
+            }
             }
             item(key = "app_header", contentType = "header") {
                 SectionHeader(stringResource(R.string.section_app))
