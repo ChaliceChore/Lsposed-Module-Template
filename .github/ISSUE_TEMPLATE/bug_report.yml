@@ -1,0 +1,64 @@
+# The app's Help → "Report a problem" opens this form and fills in the fields
+# device, versions, framework, health and logs through the URL. Keep those ids in step with
+# Report.issueUrl() in TroubleshootingScreens.kt.
+name: Bug report
+description: Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The quickest way to fill this in is **Help → Report a problem** in the module's app: it adds the device, versions and feature health for you.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Turn on …
+        2. Open the target app and …
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Phone model, Android version and build.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The target app's version and the module's version.
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Framework
+      description: LSPosed or Vector, its version and API level.
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: Feature health
+      description: From the module's app (Help → Feature health).
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: Turn on debug logging in Help, reproduce the problem, then report it from the app. Or paste the module's lines from LSPosed Manager → Logs.
+      render: text
+    validations:
+      required: false

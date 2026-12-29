@@ -1,0 +1,26 @@
+# Opened from About → "Request a feature" in the module's app.
+name: Feature request
+description: Suggest a new feature or a change.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should the module do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem it solves, or how you would use it.
+    validations:
+      required: false
+  - type: input
+    id: versions
+    attributes:
+      label: Target app version
+      description: Optional. Which version of the target app you use.
+    validations:
+      required: false
