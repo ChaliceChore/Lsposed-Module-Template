@@ -4,6 +4,22 @@ package io.github.chalicechore.moduletemplate.ui.screen
 
 import android.os.Build
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -190,7 +206,7 @@ fun HomeScreen(
                 )
             }
             item(key = "versions", contentType = "footnote") {
-                VersionsFooter()
+                VersionsFooter(state)
             }
             if (ModuleConfig.ALWAYS_ON) {
                 item(key = "always_on_header", contentType = "header") {
@@ -332,10 +348,14 @@ private fun appearanceSummary(
     return listOfNotNull(theme, dynamic, iconHidden).joinToString(", ")
 }
 
-/** "<Target> v15.2.1 · <Module> v1.4.0", for support requests and screenshots. */
+/**
+ * "<Target> v15.2.1 · <Module> v1.4.0", for support requests and screenshots. Long-press opens
+ * a menu: copy the versions (with framework, Android and device), or open either app's info.
+ */
 @Composable
-private fun VersionsFooter() {
+private fun VersionsFooter(state: UiState.Ready) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val targetVersion =
         remember {
             runCatching {
@@ -344,32 +364,102 @@ private fun VersionsFooter() {
         }
     val target = stringResource(R.string.target_label)
     val module = stringResource(R.string.app_name)
+    var menu by remember { mutableStateOf(false) }
+    val menuLabel = stringResource(R.string.versions_menu_label)
+    val copied = stringResource(R.string.versions_copied)
+    val report =
+        listOfNotNull(
+            "$module ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            "$target ${targetVersion ?: "not installed"}",
+            state.framework?.let { "Framework: ${it.name} ${it.versionName} (API ${it.apiVersion})" } ?: "Framework: not active",
+            "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+            "Device: ${Build.MANUFACTURER} ${Build.MODEL}",
+        ).joinToString("\n")
+    fun openAppInfo(packageName: String) {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+            )
+        }
+    }
     Box(
         Modifier.fillMaxWidth().padding(start = Tokens.ScreenMargin, end = Tokens.ScreenMargin, top = 12.dp, bottom = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text =
-                        if (targetVersion != null) {
-                            stringResource(R.string.versions_footer, target, targetVersion, module, BuildConfig.VERSION_NAME)
-                        } else {
-                            stringResource(R.string.versions_footer_no_target, target, module, BuildConfig.VERSION_NAME)
+        Box {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier =
+                    Modifier
+                        .pointerInput(Unit) {
+                            detectTapGestures(onLongPress = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                menu = true
+                            })
+                        }.semantics {
+                            onLongClick(label = menuLabel) {
+                                menu = true
+                                true
+                            }
                         },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text =
+                            if (targetVersion != null) {
+                                stringResource(R.string.versions_footer, target, targetVersion, module, BuildConfig.VERSION_NAME)
+                            } else {
+                                stringResource(R.string.versions_footer_no_target, target, module, BuildConfig.VERSION_NAME)
+                            },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.versions_menu_copy)) },
+                    leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        context
+                            .getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText(menuLabel, report))
+                        // Android 13+ shows its own "Copied" confirmation.
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                            Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+                if (targetVersion != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.versions_menu_target_info, target)) },
+                        leadingIcon = { Icon(Icons.Outlined.Apps, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            openAppInfo(BuildConfig.TARGET_PACKAGE)
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.versions_menu_module_info, module)) },
+                    leadingIcon = { Icon(Icons.Outlined.Extension, contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        openAppInfo(BuildConfig.APPLICATION_ID)
+                    },
                 )
             }
         }

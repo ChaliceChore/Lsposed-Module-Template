@@ -30,6 +30,11 @@
     </plurals>
     <string name="versions_footer">%1$s v%2$s · %3$s v%4$s</string>
     <string name="versions_footer_no_target">%1$s not installed · %2$s v%3$s</string>
+    <string name="versions_menu_label">Versions</string>
+    <string name="versions_menu_copy">Copy versions</string>
+    <string name="versions_menu_target_info">%1$s app info</string>
+    <string name="versions_menu_module_info">%1$s app info</string>
+    <string name="versions_copied">Versions copied</string>
 
     <!-- Home -->
     <string name="section_always_on">Always on</string>
@@ -131,6 +136,8 @@
     <string name="home_layout_list">List</string>
     <string name="home_layout_grid">Grid</string>
     <string name="pure_black_summary">Use black backgrounds in dark mode</string>
+    <string name="reduce_motion_title">Reduce animations</string>
+    <string name="reduce_motion_summary">Fewer moving effects in this app. Android\'s \"Remove animations\" setting does the same.</string>
     <string name="section_launcher">Launcher</string>
     <string name="launcher_icon_title">Show launcher icon</string>
     <string name="launcher_icon_summary">Settings stay reachable from your Xposed manager</string>

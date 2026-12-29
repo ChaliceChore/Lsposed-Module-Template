@@ -111,6 +111,7 @@ private fun encode(
                 .put("theme", a.themeMode.name)
                 .put("dynamic_color", a.dynamicColor)
                 .put("pure_black", a.pureBlack)
+                .put("reduce_motion", a.reduceMotion)
                 .put("home_layout", a.homeLayout.name),
         )
     }
@@ -131,6 +132,7 @@ private fun decode(json: String): Backup {
                 themeMode = ThemeMode.entries.firstOrNull { it.name == a.optString("theme") } ?: ThemeMode.SYSTEM,
                 dynamicColor = a.optBoolean("dynamic_color", true),
                 pureBlack = a.optBoolean("pure_black", false),
+                reduceMotion = a.optBoolean("reduce_motion", false),
                 homeLayout = HomeLayout.entries.firstOrNull { it.name == a.optString("home_layout") } ?: HomeLayout.LIST,
             )
         }
@@ -166,6 +168,7 @@ private fun restoreDiff(
         if (look.themeMode != now.themeMode) lines += "${stringResource(R.string.appearance_theme)}: ${look.themeMode.name.lowercase()}"
         if (look.dynamicColor != now.dynamicColor) lines += "${stringResource(R.string.dynamic_color_title)}: ${if (look.dynamicColor) on else off}"
         if (look.pureBlack != now.pureBlack) lines += "${stringResource(R.string.pure_black_title)}: ${if (look.pureBlack) on else off}"
+        if (look.reduceMotion != now.reduceMotion) lines += "${stringResource(R.string.reduce_motion_title)}: ${if (look.reduceMotion) on else off}"
         if (look.homeLayout != now.homeLayout) lines += "${stringResource(R.string.home_layout_title)}: ${look.homeLayout.name.lowercase()}"
     }
     return lines

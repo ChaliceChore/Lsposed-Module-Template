@@ -88,7 +88,10 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
 fun isReducedMotion(): Boolean = LocalReducedMotion.current
 
 @Composable
-private fun ProvideReducedMotion(content: @Composable () -> Unit) {
+private fun ProvideReducedMotion(
+    forced: Boolean,
+    content: @Composable () -> Unit,
+) {
     val resolver = LocalContext.current.contentResolver
     var reduced by remember(resolver) { mutableStateOf(readReducedMotion(resolver)) }
     DisposableEffect(resolver) {
@@ -106,7 +109,7 @@ private fun ProvideReducedMotion(content: @Composable () -> Unit) {
         reduced = readReducedMotion(resolver)
         onDispose { resolver.unregisterContentObserver(observer) }
     }
-    CompositionLocalProvider(LocalReducedMotion provides reduced, content = content)
+    CompositionLocalProvider(LocalReducedMotion provides (reduced || forced), content = content)
 }
 
 private fun readReducedMotion(resolver: ContentResolver): Boolean =
@@ -154,7 +157,7 @@ fun ModuleTheme(
         motionScheme = MotionScheme.standard(),
         typography = SettingsTypography,
     ) {
-        ProvideReducedMotion {
+        ProvideReducedMotion(forced = appearance.reduceMotion) {
             ProvidePreferenceTheme(theme = preferenceTheme(), content = content)
         }
     }

@@ -15,6 +15,8 @@ data class Appearance(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val pureBlack: Boolean = false,
+    // Reduce animations in this app even when Android's "Remove animations" is off.
+    val reduceMotion: Boolean = false,
     val homeLayout: HomeLayout = ModuleConfig.defaultHomeLayout,
 )
 
@@ -28,6 +30,7 @@ class AppearanceRepository(
                     ?: ThemeMode.SYSTEM,
             dynamicColor = preferences.getBoolean(DYNAMIC_COLOR, true),
             pureBlack = preferences.getBoolean(PURE_BLACK, false),
+            reduceMotion = preferences.getBoolean(REDUCE_MOTION, false),
             homeLayout =
                 HomeLayout.entries.firstOrNull { it.name == preferences.getString(HOME_LAYOUT, null) }
                     ?: ModuleConfig.defaultHomeLayout,
@@ -47,6 +50,10 @@ class AppearanceRepository(
         preferences.edit().putBoolean(PURE_BLACK, enabled).apply()
     }
 
+    fun setReduceMotion(enabled: Boolean) {
+        preferences.edit().putBoolean(REDUCE_MOTION, enabled).apply()
+    }
+
     fun setHomeLayout(layout: HomeLayout) {
         preferences.edit().putString(HOME_LAYOUT, layout.name).apply()
     }
@@ -63,6 +70,7 @@ class AppearanceRepository(
         private const val THEME_MODE = "theme_mode"
         private const val DYNAMIC_COLOR = "dynamic_color"
         private const val PURE_BLACK = "pure_black"
+        private const val REDUCE_MOTION = "reduce_motion"
         private const val HOME_LAYOUT = "home_layout"
         private const val TOUR_SEEN = "tour_seen"
     }

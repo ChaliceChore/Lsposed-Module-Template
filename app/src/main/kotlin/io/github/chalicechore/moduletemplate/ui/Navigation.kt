@@ -423,6 +423,7 @@ private fun SettingsNavigation(
                                     onThemeModeChange = viewModel::setThemeMode,
                                     onDynamicColorChange = viewModel::setDynamicColor,
                                     onPureBlackChange = viewModel::setPureBlack,
+                                    onReduceMotionChange = viewModel::setReduceMotion,
                                     onHomeLayoutChange = viewModel::setHomeLayout,
                                     onBack = { popIfTop(Destination.Appearance) },
                                 )

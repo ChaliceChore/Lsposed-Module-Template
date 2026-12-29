@@ -84,6 +84,7 @@ import androidx.compose.runtime.remember
 import java.text.Collator
 import java.util.Locale
 import io.github.chalicechore.moduletemplate.ui.component.SubtleDivider
+import androidx.compose.material.icons.outlined.Animation
 
 @Composable
 fun AppearanceScreen(
@@ -91,6 +92,7 @@ fun AppearanceScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onPureBlackChange: (Boolean) -> Unit,
+    onReduceMotionChange: (Boolean) -> Unit,
     onHomeLayoutChange: (HomeLayout) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -138,6 +140,16 @@ fun AppearanceScreen(
                             onCheckedChange = onPureBlackChange,
                             // Light theme never shows the dark surfaces this changes.
                             enabled = appearance.themeMode != ThemeMode.LIGHT,
+                        )
+                    }
+                    add { shape ->
+                        SwitchRow(
+                            shape = shape,
+                            icon = Icons.Outlined.Animation,
+                            title = stringResource(R.string.reduce_motion_title),
+                            summary = stringResource(R.string.reduce_motion_summary),
+                            checked = appearance.reduceMotion,
+                            onCheckedChange = onReduceMotionChange,
                         )
                     }
                 }

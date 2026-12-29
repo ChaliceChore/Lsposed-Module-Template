@@ -224,6 +224,10 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) { appearanceRepository.setTourSeen() }
     }
 
+    fun setReduceMotion(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { appearanceRepository.setReduceMotion(enabled) }
+    }
+
     fun setPureBlack(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { appearanceRepository.setPureBlack(enabled) }
     }
@@ -274,6 +278,7 @@ class MainViewModel(
             appearanceRepository.setThemeMode(appearance.themeMode)
             appearanceRepository.setDynamicColor(appearance.dynamicColor)
             appearanceRepository.setPureBlack(appearance.pureBlack)
+            appearanceRepository.setReduceMotion(appearance.reduceMotion)
             appearanceRepository.setHomeLayout(appearance.homeLayout)
         }
     }
