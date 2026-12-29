@@ -37,6 +37,12 @@ O4 note: "Reduce animations" is an on/off switch, not three choices. A "Full" ch
 override Android's "Remove animations" for Compose's own animations, so it was left out.
 Checkpoint 1 is next.
 
+**Phase N done 2026-12-29:** N1 `483f0ac`, N4 `fe3ac70`, N5 `9eea931`, N2 `319b67c`, N3 `87a5686`,
+N6 `183c564`. Changes from the plan: Feature health off keeps the hook's report (the status card
+and O2 need it); N5 keeps the apply sheet (the master switch needs it) and Back up (appearance);
+N3 needed `ACCESS_NETWORK_STATE` for a job with a network constraint. No module repo has a GitHub
+release yet, so the full install was not tested; debug builds check `claude-control-glow`.
+
 **Waiting on you, not scheduled:**
 - **Back up and restore dialogs:** a first version only (E4). Send design notes when ready
   and they slot in after step 5.
@@ -755,7 +761,7 @@ libxposed 102, checkout v7.0.1) is already the newest stable.
   ones that are git repos; push only after the user confirms. A release (tag) is not part
   of this phase.
 
-## Phase N: In-app updater, update check and more optional parts (planned 2026-11-20, not started)
+## Phase N: In-app updater, update check and more optional parts (planned 2026-11-20, done 2026-12-29)
 
 Today the Version row in About asks GitHub for the latest release and only opens the release
 page. This phase downloads and installs the update inside the app, and adds a background check.
