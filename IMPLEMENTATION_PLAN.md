@@ -32,6 +32,11 @@ Everything still open, in the order it will be built. Each step ends in one comm
 | 13 | **M4. Roll out the toolchain** | Gradle, AGP, Kotlin bumps in each module. | testing done |
 | 14 | **Adoption Doc** | How each module adopts the template. | 13 |
 
+**Done 2026-12-29:** O1 `fa18466`, O2 `9e2b0b7`, O3 `8ec2929`, O4 `c986b94`, O5 `4643e20`.
+O4 note: "Reduce animations" is an on/off switch, not three choices. A "Full" choice can't
+override Android's "Remove animations" for Compose's own animations, so it was left out.
+Checkpoint 1 is next.
+
 **Waiting on you, not scheduled:**
 - **Back up and restore dialogs:** a first version only (E4). Send design notes when ready
   and they slot in after step 5.
