@@ -13,28 +13,31 @@ Everything still open, in the order it will be built. Each step ends in one comm
 
 | # | Step | What | Waits on |
 |---|------|------|----------|
-| 1 | **O1. Small fixes** | Batch 5 item 1 (About bottom padding: drop the extra 24 dp after Licences). The 4 material3 deprecation warnings (`Slider` ×2, `Icons.Outlined.HelpOutline`, `rememberModalBottomSheetState`). | — |
-| 2 | **O2. Licences grouped** | L1 item 7, second try: group entries in our own LicensesScreen by groupId (expandable rows), since the plugin's MERGE rule didn't change the count. Count before and after. | — |
-| | *Checkpoint 1* | About and Licences on the phone. | |
-| 3 | **N1. Releases switch** | Version row without a check when off; What's new hidden. | — |
-| 4 | **N4. More optional parts** | Internet, Feature health, Debug logging, Restart mode, Launcher icon setting, Changelog row; auto-hidden Language picker and Home layout choice; tour steps follow. | N1 |
-| 5 | **N5. Features optional** | Derived from an empty category list; cascades to apply sheet, Search, Reset, Back up; requires Always on. | N4 |
+| 1 | **O1. Apply sheet without BottomSheetScaffold** | Batch 5 item 2 (crash). Own sliding sheet as in docs/FIX-apply-sheet-crash.md, plus expand and collapse for Pending without `SheetState`. Run the note's test list. | — |
+| 2 | **O2. Restart when the target runs old code** | Batch 5 item 3, docs/FIX-restart-logic.md. Builds on O1. | O1 |
+| 3 | **O3. Small fixes** | Batch 5 items 1, 4, 6: About bottom padding; `xposed.api.min=101`; `ModuleConfig.STATUS_PREVIEW`. The 4 material3 deprecation warnings (`Slider` ×2, `Icons.Outlined.HelpOutline`, `rememberModalBottomSheetState`). | — |
+| 4 | **O4. Versions footer and animations** | Batch 5 items 5 and 7. | — |
+| 5 | **O5. Licences grouped** | L1 item 7, second try: group entries in our own LicensesScreen by groupId (expandable rows), since the plugin's MERGE rule didn't change the count. Count before and after. | — |
+| | *Checkpoint 1* | Apply sheet tests, restart cases, About, Licences on the phone. | |
+| 6 | **N1. Releases switch** | Version row without a check when off; What's new hidden. | — |
+| 7 | **N4. More optional parts** | Internet, Feature health, Debug logging, Restart mode, Launcher icon setting, Changelog row; auto-hidden Language picker and Home layout choice; tour steps follow. | N1 |
+| 8 | **N5. Features optional** | Derived from an empty category list; cascades to apply sheet, Search, Reset, Back up; requires Always on. | N4 |
 | | *Checkpoint 2* | Template with everything on, then a test build with each switch off. | |
-| 6 | **N2. Download and install** | Update dialog, download, checks, PackageInstaller, optional root install, restart hint. Tested against a module repo with releases (debug build only). | N1 |
-| 7 | **N3. Background check** | Frequency setting, JobScheduler job, notification. | N2 |
+| 9 | **N2. Download and install** | Update dialog, download, checks, PackageInstaller, optional root install, restart hint. Tested against a module repo with releases (debug build only). | N1 |
+| 10 | **N3. Background check** | Frequency setting, JobScheduler job, notification. | N2 |
 | | *Checkpoint 3* | Update flow end to end on the phone. | |
-| 8 | **H1–H3 + N6. Docs** | Issue forms (`.github/ISSUE_TEMPLATE/`, field ids match the app), README for `ModuleConfig`, every switch, RESTART/LIVE tags, feature health, the "Start a new module" checklist. GITHUB_RELEASE.md: topic, `icon.png`, one signed APK per release. (H4 is already done.) | N5, N3 |
-| 9 | **G1–G2. Translations** | 12 languages, RTL check for Arabic, Weblate readiness. Last code step, because N adds strings. | 8 |
+| 11 | **H1–H3 + N6. Docs** | Issue forms (`.github/ISSUE_TEMPLATE/`, field ids match the app), README for `ModuleConfig`, every switch, RESTART/LIVE tags, feature health, the "Start a new module" checklist. GITHUB_RELEASE.md: topic, `icon.png`, one signed APK per release. (H4 is already done.) | N5, N3 |
+| 12 | **G1–G2. Translations** | 12 languages, RTL check for Arabic, Weblate readiness. Last code step, because N adds strings. | 11 |
 | | *Final checkpoint* | Full review; the template leaves its testing phase. | you |
-| 10 | **M4. Roll out the toolchain** | Gradle, AGP, Kotlin bumps in each module. | testing done |
-| 11 | **Adoption Doc** | How each module adopts the template. | 10 |
+| 13 | **M4. Roll out the toolchain** | Gradle, AGP, Kotlin bumps in each module. | testing done |
+| 14 | **Adoption Doc** | How each module adopts the template. | 13 |
 
 **Waiting on you, not scheduled:**
 - **Back up and restore dialogs:** a first version only (E4). Send design notes when ready
-  and they slot in after step 2.
+  and they slot in after step 5.
 - **"What's new" tour after an update** (K5 option): best built after N3, since it shares the
-  "version changed" check. Say if you want it; it would go between steps 7 and 8.
-- **New testing feedback** goes into batch 5 and is planned into O1/O2 or a new step.
+  "version changed" check. Say if you want it; it would go between steps 10 and 11.
+- **New testing feedback** goes into batch 5 and is planned into an O step or a new one.
 
 ---
 
@@ -822,7 +825,36 @@ so every part can still be tested.
 
 ---
 
-## Testing feedback, batch 5 (collected 2026-11-19)
+## Testing feedback, batch 5 (collected 2026-11-19 to 2026-12-29)
 
 1. About: large bottom padding after the last row (Licences). Trim it to the normal end-of-list
    spacing.
+2. **Apply sheet crash** (from the Overboard session, 2026-12-09; details in
+   `docs/FIX-apply-sheet-crash.md`): `IllegalStateException: The offset was read before being
+   initialized` in `BottomSheetScaffold` when the sheet appears or hides. Remembering the
+   initial value wasn't enough. Fix: replace `BottomSheetScaffold` with our own sliding sheet;
+   rebuild Pending's expand and collapse without `SheetState`. Overboard's version (v0.38.3)
+   was still untested on the phone when the note was written.
+3. **Restart sheet when the target runs old module code** (`docs/FIX-restart-logic.md`): show the
+   sheet without a toggle when a LIVE switch is on but the hook's report lists it in neither OK
+   nor FAILED, or when the hook reports a different module build (compare the APK path, not
+   versionCode). One sheet for pending changes and old code together; new wording for "module
+   was updated"; the sheet clears on the new report.
+   Note: API 102 adds hot reload (`onHotReloading`/`onHotReloaded`), which could reload hooks
+   without a restart. Out of scope here; worth a look once the minimum API is 102.
+4. **Minimum libxposed API 101** (per the lsposed-module skill): `xposed.api.min=101`, target
+   stays 102. Checked the 102 AAR: the template calls none of the `@SinceApi(102)` members
+   (`HookBuilder.setId`, `HookHandle.replaceHook/getId`, `detach`, hot reload), so no guards
+   are needed today. README says "API 102": change to "API 101+, built against 102". Future
+   102-only calls need `apiVersion >= API_102` guards with a 101 fallback.
+5. **Long-press on the versions footer** (under the status card). Recommended: a small menu with
+   Copy versions (module, target, framework and API, Android, device: for bug reports), Target
+   app info and Module app info. Short tap does nothing today, so long-press is free.
+6. **Status card long-press preview** (debug builds only, steps through the states): modules
+   should drop it. Make it `ModuleConfig.STATUS_PREVIEW` (template on, modules off) and say so
+   in the README checklist and the adoption Doc.
+7. **Animation option.** Today the app follows the system "Remove animations" setting.
+   Recommended: Appearance setting "Animations": Follow system (default), Reduced, Full. Reduced
+   uses the same paths as the system setting (no glide, no morph, instant swaps).
+8. **In-app update check:** asked whether it exists. The Version row in About checks on tap and
+   opens the release page; download, install and the background check are Phase N (planned).
