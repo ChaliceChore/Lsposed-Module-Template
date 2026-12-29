@@ -146,8 +146,13 @@ sealed interface ApplySheetContent {
         val changes: List<PendingChange>,
     ) : ApplySheetContent
 
-    /** Nothing pending, but the running target started before the module was enabled. */
-    data object RestartToLoad : ApplySheetContent
+    /**
+     * Nothing pending, but the running target doesn't have the module's current code.
+     * @property outdated it runs an older build (false: it started before the module was enabled).
+     */
+    data class RestartToLoad(
+        val outdated: Boolean,
+    ) : ApplySheetContent
 
     data class Failure(
         val reason: ApplyFailure,
@@ -287,8 +292,9 @@ fun ApplySheetScaffold(
                             )
                         }
 
-                        ApplySheetContent.RestartToLoad -> {
+                        is ApplySheetContent.RestartToLoad -> {
                             RestartToLoadSheet(
+                                outdated = shownContent.outdated,
                                 sideBySide = sideBySide,
                                 onRestart = onRestartTarget,
                                 onNotNow = onDismissRestart,
@@ -569,6 +575,7 @@ private fun PendingChangeRow(change: PendingChange) {
 
 @Composable
 private fun ColumnScope.RestartToLoadSheet(
+    outdated: Boolean,
     sideBySide: Boolean,
     onRestart: () -> Unit,
     onNotNow: () -> Unit,
@@ -576,8 +583,16 @@ private fun ColumnScope.RestartToLoadSheet(
 ) {
     val target = stringResource(R.string.target_label)
     SheetActions(
-        title = stringResource(R.string.restart_to_load_title, target),
-        summary = stringResource(R.string.restart_to_load_body, target),
+        title =
+            stringResource(
+                if (outdated) R.string.restart_to_load_update_title else R.string.restart_to_load_title,
+                target,
+            ),
+        summary =
+            stringResource(
+                if (outdated) R.string.restart_to_load_update_body else R.string.restart_to_load_body,
+                target,
+            ),
         sideBySide = sideBySide,
         onPeekBlockHeight = onPeekBlockHeight,
         secondaryLabel = stringResource(R.string.restart_not_now),

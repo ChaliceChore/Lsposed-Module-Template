@@ -55,6 +55,15 @@ sealed interface ApplyPhase {
         get() = this == Saving || this == Restarting
 }
 
+/** Why the running target doesn't have the module's current code. */
+enum class LoadProblem {
+    /** The target started before the module was enabled, or hasn't reported since boot. */
+    NOT_LOADED,
+
+    /** The target runs an older build of the module (updated or reinstalled since it started). */
+    OUTDATED,
+}
+
 sealed interface UiState {
     data object Loading : UiState
 
@@ -65,6 +74,8 @@ sealed interface UiState {
         val framework: FrameworkInfo?,
         val phase: ApplyPhase,
         val hookStatus: HookStatus = HookStatus(),
+        // Path of the installed module APK, compared with the one the hook reports.
+        val installedBuild: String? = null,
     ) : UiState {
         val appliedOrDefault: FeatureSettings get() = applied ?: FeatureSettings()
         val pendingCount: Int get() = desired.countDifferences(appliedOrDefault)
@@ -75,13 +86,28 @@ sealed interface UiState {
         val restartNeeded: Boolean get() = desired.needsRestart(appliedOrDefault)
 
         /**
-         * The module is on and nothing is pending, but the running target never loaded it
-         * (it started before the module was enabled in LSPosed): restarting the target fixes it.
+         * Why the running target doesn't run this module's current code, or null if it does.
+         * Only while the module is on; restarting the target fixes both cases.
          */
-        val targetNeedsRestart: Boolean
+        val loadProblem: LoadProblem?
             get() =
-                framework != null && appliedOrDefault.moduleEnabled && pendingCount == 0 &&
-                    !hookStatus.loadedSinceBoot
+                when {
+                    framework == null || !appliedOrDefault.moduleEnabled -> null
+                    !hookStatus.loadedSinceBoot -> LoadProblem.NOT_LOADED
+                    installedBuild != null && hookStatus.moduleBuild != installedBuild -> LoadProblem.OUTDATED
+                    // LIVE hooks are always installed, so one missing from the report (neither
+                    // OK nor failed) means the target runs code from before that feature.
+                    FeatureSwitch.entries.any {
+                        it.applies == Applies.LIVE && appliedOrDefault.isOn(it) && it !in hookStatus.features
+                    } -> LoadProblem.OUTDATED
+                    else -> null
+                }
+
+        /** Nothing is pending, but the target must restart to load the module ([loadProblem]). */
+        val targetNeedsRestart: Boolean get() = pendingCount == 0 && loadProblem != null
+
+        /** Applying restarts the target: a pending change needs it, or the target runs old code. */
+        val applyRestarts: Boolean get() = restartNeeded || loadProblem != null
 
         /** Features whose hooks failed at the target's last start. */
         val failedFeatures get() = hookStatus.failed
@@ -102,6 +128,7 @@ class MainViewModel(
     private val troubleshootingRepository: TroubleshootingRepository,
     private val framework: FrameworkConnection,
     private val restarter: TargetRestarter,
+    private val installedBuild: String?,
 ) : ViewModel() {
     private val phase = MutableStateFlow<ApplyPhase>(ApplyPhase.Idle)
     private val applyLock = Mutex()
@@ -121,7 +148,7 @@ class MainViewModel(
             framework.framework,
             phase,
         ) { stored, info, phase ->
-            UiState.Ready(stored.desired, stored.applied, stored.appearance, info, phase, stored.hook)
+            UiState.Ready(stored.desired, stored.applied, stored.appearance, info, phase, stored.hook, installedBuild)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
     fun setSwitch(
@@ -206,7 +233,7 @@ class MainViewModel(
             applyLock.withLock {
                 val ready = uiState.value as? UiState.Ready ?: return@withLock
                 val settings = ready.desired
-                val restart = ready.restartNeeded
+                val restart = ready.applyRestarts
                 phase.value = ApplyPhase.Saving
                 if (!framework.publish(settings)) {
                     phase.value = ApplyPhase.Failed(ApplyFailure.NotSent)
@@ -302,6 +329,7 @@ class MainViewModel(
                         troubleshootingRepository = app.troubleshootingRepository,
                         framework = app.frameworkConnection,
                         restarter = app.targetRestarter,
+                        installedBuild = app.applicationInfo.sourceDir,
                     )
                 }
             }

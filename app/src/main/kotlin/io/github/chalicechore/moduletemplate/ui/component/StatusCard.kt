@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.combinedClickable
 import io.github.chalicechore.moduletemplate.ui.ApplyPhase
+import io.github.chalicechore.moduletemplate.ui.LoadProblem
 import io.github.chalicechore.moduletemplate.ui.UiState
 import io.github.chalicechore.moduletemplate.ui.theme.Tokens
 import io.github.chalicechore.moduletemplate.ui.theme.isReducedMotion
@@ -173,6 +174,11 @@ private fun previewContents(): List<StatusContent> {
         ),
         StatusContent(
             StatusKind.Warning,
+            stringResource(R.string.status_outdated_title),
+            stringResource(R.string.status_outdated_body, target),
+        ),
+        StatusContent(
+            StatusKind.Warning,
             stringResource(R.string.status_partly_title),
             pluralStringResource(R.plurals.status_partly_body, 2, 2),
         ),
@@ -240,11 +246,19 @@ private fun statusContent(state: UiState.Ready): StatusContent {
             )
         }
 
-        state.targetNeedsRestart -> {
+        state.loadProblem == LoadProblem.NOT_LOADED -> {
             StatusContent(
                 StatusKind.Warning,
                 stringResource(R.string.status_not_loaded_title),
                 stringResource(R.string.status_not_loaded_body, target),
+            )
+        }
+
+        state.loadProblem == LoadProblem.OUTDATED -> {
+            StatusContent(
+                StatusKind.Warning,
+                stringResource(R.string.status_outdated_title),
+                stringResource(R.string.status_outdated_body, target),
             )
         }
 

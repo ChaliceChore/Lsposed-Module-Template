@@ -24,9 +24,13 @@ The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hx
   then three sections: *Always on* (read-only rows), *Features* (one row per category) and *App*
   (Appearance, About).
 - **Category**: switch rows, plus an optional single-choice row that opens a radio dialog.
-- **Apply sheet**: a bottom sheet that peeks while changes aren't applied yet. Drag it up to see
-  the list of changes. *Apply and restart* writes the settings to remote preferences and then
-  restarts the target app. If something fails, the sheet expands.
+- **Apply sheet**: a bottom sheet that peeks while changes aren't applied yet. Tap or drag it up to
+  see the list of changes. *Apply and restart* writes the settings to remote preferences and then
+  restarts the target app. If something fails, the sheet expands. With nothing pending, it also
+  offers *Restart* when the running target doesn't have the module's current code: it started
+  before the module was enabled, or it still runs an older build after an update or reinstall
+  (the hook reports the module APK path it was loaded from, and a LIVE switch that is on but
+  missing from the report counts too).
 - **Appearance**: System, Light or Dark theme, dynamic color, and a switch to hide the launcher icon.
 - **About**: an identity card (morphing logo, version and license chips, two buttons), link rows
   and open source licenses.

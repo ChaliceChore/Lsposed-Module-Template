@@ -112,6 +112,9 @@ class ModuleMain : XposedModule() {
             val extras =
                 Bundle().apply {
                     putString(HookReport.EXTRA_TARGET_VERSION, targetVersion(app))
+                    // The APK this code was loaded from. The app compares it with its own
+                    // install to spot a target still running an older build of the module.
+                    putString(HookReport.EXTRA_MODULE_BUILD, runCatching { moduleApplicationInfo.sourceDir }.getOrNull())
                     putStringArray(HookReport.EXTRA_OK, ok.toTypedArray())
                     putStringArray(HookReport.EXTRA_FAILED, failed.keys.toTypedArray())
                     putStringArray(HookReport.EXTRA_REASONS, failed.values.toTypedArray())

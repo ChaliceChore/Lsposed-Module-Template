@@ -458,13 +458,13 @@ private fun applySheetContent(
         state.pendingCount > 0 -> {
             ApplySheetContent.Pending(
                 canApply = state.framework != null,
-                restart = state.restartNeeded,
+                restart = state.applyRestarts,
                 changes = pendingChanges(state, viewModel),
             )
         }
 
         state.targetNeedsRestart && !restartDismissed -> {
-            ApplySheetContent.RestartToLoad
+            ApplySheetContent.RestartToLoad(outdated = state.loadProblem == LoadProblem.OUTDATED)
         }
 
         else -> {

@@ -34,7 +34,12 @@ class StatusProvider : ContentProvider() {
         val failedKeys = extras.getStringArray(HookReport.EXTRA_FAILED).orEmpty()
         val reasons = extras.getStringArray(HookReport.EXTRA_REASONS).orEmpty()
         val failed = failedKeys.mapIndexed { i, key -> key to reasons.getOrElse(i) { "" } }.toMap()
-        app.hookStatusRepository.record(extras.getString(HookReport.EXTRA_TARGET_VERSION), ok, failed)
+        app.hookStatusRepository.record(
+            targetVersion = extras.getString(HookReport.EXTRA_TARGET_VERSION),
+            moduleBuild = extras.getString(HookReport.EXTRA_MODULE_BUILD),
+            ok = ok,
+            failed = failed,
+        )
         app.onHookReport(failed)
         return Bundle.EMPTY
     }

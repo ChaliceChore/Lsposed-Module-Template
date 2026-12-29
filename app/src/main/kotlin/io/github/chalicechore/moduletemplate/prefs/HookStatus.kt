@@ -17,12 +17,15 @@ sealed interface FeatureHealth {
  * The target's last report, sent by the hook through StatusProvider.
  *
  * @property loadedAt wall-clock time of the report, or null if the target never reported.
+ * @property moduleBuild path of the module APK the hook runs from; changes with every install,
+ *   so it tells a running target with older module code apart. Null from older builds.
  * @property features only features whose hooks were attempted. A feature missing here was
  *   switched off (RESTART) when the target started, so it wasn't checked.
  */
 data class HookStatus(
     val loadedAt: Long? = null,
     val targetVersion: String? = null,
+    val moduleBuild: String? = null,
     val features: Map<FeatureSwitch, FeatureHealth> = emptyMap(),
 ) {
     /** The target loaded the module since the phone booted, so the running target has it. */
@@ -40,6 +43,7 @@ data class HookStatus(
 object HookReport {
     const val METHOD_LOADED = "loaded"
     const val EXTRA_TARGET_VERSION = "target_version"
+    const val EXTRA_MODULE_BUILD = "module_build"
     const val EXTRA_OK = "ok"
     const val EXTRA_FAILED = "failed"
     const val EXTRA_REASONS = "reasons"
@@ -63,7 +67,12 @@ class HookStatusRepository(
                         else -> null
                     }
                 }.toMap()
-        return HookStatus(loadedAt, preferences.getString(TARGET_VERSION, null), features)
+        return HookStatus(
+            loadedAt = loadedAt,
+            targetVersion = preferences.getString(TARGET_VERSION, null),
+            moduleBuild = preferences.getString(MODULE_BUILD, null),
+            features = features,
+        )
     }
 
     fun observe(): Flow<HookStatus> = preferences.observe(::status)
@@ -71,12 +80,14 @@ class HookStatusRepository(
     /** Replaces the previous report: each target start reports every feature again. */
     fun record(
         targetVersion: String?,
+        moduleBuild: String?,
         ok: Collection<String>,
         failed: Map<String, String>,
     ) {
         val editor = preferences.edit().clear()
         editor.putLong(LOADED_AT, System.currentTimeMillis())
         editor.putString(TARGET_VERSION, targetVersion)
+        editor.putString(MODULE_BUILD, moduleBuild)
         editor.putStringSet(OK, ok.toSet())
         failed.forEach { (key, reason) -> editor.putString(FAILED_PREFIX + key, reason) }
         editor.apply()
@@ -86,6 +97,7 @@ class HookStatusRepository(
         const val FILE = "hook_status"
         private const val LOADED_AT = "loaded_at"
         private const val TARGET_VERSION = "target_version"
+        private const val MODULE_BUILD = "module_build"
         private const val OK = "ok"
         private const val FAILED_PREFIX = "failed:"
     }
