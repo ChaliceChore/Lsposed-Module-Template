@@ -10,13 +10,17 @@ The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hx
 
 | Part | Where |
 |---|---|
-| Module identity (id, name, target package, repo, version) | `gradle.properties` |
+| Module identity (id, name, target package, repo, version) and build switches | `gradle.properties` |
+| UI switches (optional parts, restart mode, tour) | `ModuleConfig.kt` |
 | Hook entry point | `app/src/main/kotlin/.../xposed/ModuleMain.kt` |
 | Settings model shared by app and hook | `prefs/FeatureSettings.kt` |
+| What the hook reports back (loaded, feature health) | `prefs/HookStatus.kt`, `StatusProvider.kt` |
 | Labels and icons for settings | `ui/Catalog.kt` |
-| Screens: Home, Category, Appearance, About, Licenses | `ui/screen/` |
-| Shared components: rows, status card, apply sheet, morphing logo | `ui/component/` |
+| Screens: Home, Category, Search, Appearance, Help, About, Licenses | `ui/screen/` |
+| Shared components: rows, status card, apply sheet, update dialog, morphing logo | `ui/component/` |
 | Theme, spacing tokens, Google Sans Flex font | `ui/theme/Theme.kt` |
+| GitHub calls (releases, More modules) and the updater | `net/`, `update/` |
+| Issue forms the app fills in | `.github/ISSUE_TEMPLATE/` |
 
 ### Layout
 
@@ -37,6 +41,53 @@ The UI layout is adapted from [hxreborn/playstore-adblock](https://github.com/hx
   and open source licenses (grouped by Maven group). For modules that publish GitHub releases:
   an update check, an in-app updater (download, check, install) and a background check
   (daily, weekly or monthly) that notifies about a new version.
+
+## Settings and hooks
+
+### Declaring settings
+
+Each setting is an entry in `prefs/FeatureSettings.kt`: a `FeatureSwitch` with its preference key,
+its category and its default, plus at most one single-choice `Choice`. Labels, summaries and icons
+go in `ui/Catalog.kt`. The app writes the settings to LSPosed remote preferences, and the hook
+reads the same keys, so both sides share this one file.
+
+Every setting also says how it reaches the target (`applies`):
+
+- **`RESTART`** (default): the hook reads it once, when the target starts. Applying it goes through
+  the apply sheet and restarts the target (or reboots, depending on `ModuleConfig.RESTART`). Use it
+  for anything that decides whether a hook is installed.
+- **`LIVE`**: the hook re-reads the settings whenever they change, so the switch takes effect
+  immediately, with no apply sheet and no restart. Only tag a setting LIVE when its hook checks
+  `settings.isOn(feature)` on every call. Test it: turning it off must stop the behaviour in a
+  target that is already running.
+
+The master switch always applies with a restart.
+
+### Writing hooks and feature health
+
+Write the hooks in `ModuleMain.onPackageReady`, one `installFeature(feature) { … }` block per
+feature, with the `hook(...)` calls inside it. `installFeature`:
+
+- skips RESTART features that are off, and always installs LIVE features (their hooks check the
+  switch themselves);
+- records whether the block finished or threw, and logs the error instead of crashing the target.
+  If a hook target isn't found, throw from the block so the feature is reported as failed.
+
+After installing, the hook reports to the app (`StatusProvider`): that it loaded, the module APK
+it was loaded from, and which features succeeded or failed with the reason. The app uses this for
+the status card ("restart to load", "features failed"), the Feature health screen, the alert
+notification and bug reports. Feature health only knows that a hook installed, not that it still
+does the right thing in a new target version.
+
+Use `ModuleMain.debug(...)` for verbose logging. It only logs while Debug logging is on in Help (24 hours at most), and never when `ModuleConfig.DEBUG_LOG` is off.
+
+### Bug reports
+
+Help → Report a problem shows the user everything the report contains, then opens
+`.github/ISSUE_TEMPLATE/bug_report.yml` with the device, versions, framework, feature health and
+(with root, while Debug logging is on) the hook's log already filled in. The form's field ids must
+match `Report.issueUrl()` in `TroubleshootingScreens.kt`. Reports longer than GitHub's URL limit
+are copied to the clipboard instead, and the form opens empty.
 
 ## Optional parts
 
@@ -82,13 +133,17 @@ or fewer categories. More modules is in every module that has internet access.
    `namespace` in `app/build.gradle.kts`. Update `java_init.list` and `proguard-rules.pro`.
 3. Change `<queries>` in `AndroidManifest.xml` to the target package.
 4. Replace the placeholder settings in `prefs/FeatureSettings.kt`, `ui/Catalog.kt` and
-   `strings.xml`.
-5. Write the hooks in `ModuleMain.onPackageReady`.
+   `strings.xml`. Tag each setting `RESTART` or `LIVE` (see [Declaring settings](#declaring-settings)).
+5. Write the hooks in `ModuleMain.onPackageReady`, one `installFeature` block per feature. Test
+   every LIVE setting by turning it off while the target runs.
 6. Pick the restart mode (`ModuleConfig.RESTART`), and go through the other switches in
    [Optional parts](#optional-parts). Turn `STATUS_PREVIEW` and `DEMO_COMPONENTS` off.
    If the module publishes APK releases, set `module.releases=true`.
 7. Replace the launcher icon in `res/drawable/ic_launcher_foreground.xml` and
    `values/ic_launcher_background.xml`.
+8. On GitHub: add the topic `lsposed-module` and put a square `icon.png` in the repo root, so the
+   module appears in other modules' More modules list. Keep `.github/ISSUE_TEMPLATE/` so bug
+   reports from the app arrive pre-filled.
 
 Search for `TEMPLATE:` to find every place that needs a change.
 
