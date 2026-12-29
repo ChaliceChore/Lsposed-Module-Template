@@ -24,6 +24,18 @@ class TryItAction(
     val intent: (Context) -> Intent?,
 )
 
+/** How a module's changes reach the hooked code (ModuleConfig.RESTART). */
+enum class RestartMode {
+    /** Force-stop the target with root; it loads the new settings when opened again. */
+    ROOT,
+
+    /** Reboot the phone with root, for hooks in system_server or other boot-time processes. */
+    REBOOT,
+
+    /** No restart step: every setting applies live, so the apply sheet never offers a restart. */
+    NONE,
+}
+
 /**
  * TEMPLATE: per-module switches for the template's optional parts. The template turns everything
  * on so every part can be tested; most modules turn some of them off.
@@ -46,6 +58,24 @@ object ModuleConfig {
      * every state, for checking their look. Turn it off in a real module.
      */
     const val STATUS_PREVIEW = true
+
+    /**
+     * Feature health: the Help row, its screen, the alert notification and the tappable
+     * "features failed" status. The hook still reports, for the status card.
+     */
+    const val HEALTH = true
+
+    /** "Debug logging" in Help, and the hook's verbose log lines. */
+    const val DEBUG_LOG = true
+
+    /** How changes reach the hooked code. See [RestartMode]. */
+    val RESTART = RestartMode.ROOT
+
+    /** "Show in launcher" in Appearance. Off for modules opened only from LSPosed. */
+    const val LAUNCHER_ICON = true
+
+    /** The Changelog row in About. Off for repos without a CHANGELOG.md. */
+    const val CHANGELOG = true
 
     /** "Back up and restore" in About. */
     const val BACKUP_RESTORE = true
@@ -79,7 +109,7 @@ object ModuleConfig {
             if (SEARCH) add(TourStep(TourTarget.SEARCH, R.string.tour_search_title, R.string.tour_search_body))
             if (tryIt != null) add(TourStep(TourTarget.TRY_IT, R.string.tour_try_title, R.string.tour_try_body))
             add(TourStep(TourTarget.APP, R.string.tour_app_title, R.string.tour_app_body, scroll = TourScroll.BOTTOM))
-            add(TourStep(TourTarget.SHEET, R.string.tour_sheet_title, R.string.tour_sheet_body))
+            add(TourStep(TourTarget.SHEET, R.string.tour_sheet_title, restartRes(R.string.tour_sheet_body)))
             add(TourStep(null, R.string.tour_done_title, R.string.tour_done_body))
         }
     }
@@ -95,4 +125,26 @@ object ModuleConfig {
         TryItAction { context ->
             context.packageManager.getLaunchIntentForPackage(BuildConfig.TARGET_PACKAGE)
         }
+}
+
+/** With [RestartMode.REBOOT], the "reboot the phone" version of a "restart the target" string. */
+@StringRes
+fun restartRes(
+    @StringRes id: Int,
+): Int {
+    if (ModuleConfig.RESTART != RestartMode.REBOOT) return id
+    return when (id) {
+        R.string.status_step_restarting -> R.string.status_step_rebooting
+        R.string.status_pending_body -> R.string.status_pending_body_reboot
+        R.string.status_not_loaded_body -> R.string.status_not_loaded_body_reboot
+        R.string.status_outdated_body -> R.string.status_outdated_body_reboot
+        R.string.apply_and_restart -> R.string.apply_and_reboot
+        R.string.restart_to_load_title -> R.string.reboot_to_load_title
+        R.string.restart_to_load_update_title -> R.string.reboot_to_load_update_title
+        R.string.restart_target -> R.string.reboot_phone
+        R.string.apply_restart_failed_title -> R.string.apply_reboot_failed_title
+        R.string.apply_restart_failed_body -> R.string.apply_reboot_failed_body
+        R.string.tour_sheet_body -> R.string.tour_sheet_body_reboot
+        else -> id
+    }
 }

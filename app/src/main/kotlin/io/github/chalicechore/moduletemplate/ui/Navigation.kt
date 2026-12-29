@@ -42,6 +42,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.chalicechore.moduletemplate.BuildConfig
+import io.github.chalicechore.moduletemplate.RestartMode
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.prefs.FeatureCategory
@@ -299,6 +303,27 @@ private fun SettingsNavigation(
                     ),
             )
         }
+    // RestartMode.REBOOT: rebooting the phone is drastic, so ask first.
+    var pendingReboot by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val confirmIfReboot = { action: () -> Unit ->
+        if (ModuleConfig.RESTART == RestartMode.REBOOT) pendingReboot = action else action()
+    }
+    pendingReboot?.let { action ->
+        AlertDialog(
+            onDismissRequest = { pendingReboot = null },
+            title = { Text(stringResource(R.string.reboot_confirm_title)) },
+            text = { Text(stringResource(R.string.reboot_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingReboot = null
+                    action()
+                }) { Text(stringResource(R.string.reboot_phone)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingReboot = null }) { Text(stringResource(R.string.dialog_cancel)) }
+            },
+        )
+    }
     CompositionLocalProvider(LocalTourState provides tour) {
         Box(Modifier.fillMaxSize()) {
             ApplySheetScaffold(
@@ -306,9 +331,13 @@ private fun SettingsNavigation(
                 content = if (tourSheet) exampleContent else sheetContent.takeIf { backStack.last().showsApplySheet },
                 reserveInset = sheetContent != null,
                 forceExpanded = tourSheet,
-                onApply = { if (!tourSheet) viewModel.apply() },
+                onApply = {
+                    if (!tourSheet) {
+                        if (state.applyRestarts) confirmIfReboot(viewModel::apply) else viewModel.apply()
+                    }
+                },
                 onDiscard = { if (!tourSheet) viewModel.discard() },
-                onRestartTarget = viewModel::restartTarget,
+                onRestartTarget = { confirmIfReboot(viewModel::restartTarget) },
                 onDismissRestart = { restartDismissed = true },
                 onOpenTargetInfo = {
                     activity?.startActivity(

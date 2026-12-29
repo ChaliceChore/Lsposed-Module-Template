@@ -89,6 +89,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.height
 import io.github.chalicechore.moduletemplate.BuildConfig
+import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.ui.component.AdaptiveButtonRow
 import io.github.chalicechore.moduletemplate.ui.component.DetailScaffold
@@ -227,7 +228,7 @@ private fun LinkRows(
                 } else {
                     null
                 },
-                { shape ->
+                if (!ModuleConfig.CHANGELOG) null else { shape ->
                     NavigationRow(
                         shape = shape,
                         icon = Icons.Outlined.History,
@@ -280,7 +281,7 @@ private fun LinkRows(
     SectionHeader(stringResource(R.string.section_author))
     RowGroup(
         rows =
-            listOf(
+            listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape ->
                     NavigationRow(
                         shape = shape,
@@ -291,7 +292,8 @@ private fun LinkRows(
                         trailing = RowTrailing.External,
                     )
                 },
-                { shape ->
+                // Needs the internet (module.network).
+                if (!BuildConfig.NETWORK) null else { shape ->
                     NavigationRow(
                         shape = shape,
                         icon = Icons.Outlined.Extension,

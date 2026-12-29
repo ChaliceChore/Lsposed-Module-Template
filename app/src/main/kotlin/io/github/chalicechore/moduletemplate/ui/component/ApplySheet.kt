@@ -92,6 +92,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chalicechore.moduletemplate.R
+import io.github.chalicechore.moduletemplate.restartRes
 import io.github.chalicechore.moduletemplate.ui.ApplyFailure
 import io.github.chalicechore.moduletemplate.ui.theme.Tokens
 import androidx.compose.ui.graphics.graphicsLayer
@@ -406,7 +407,7 @@ private fun ColumnScope.PendingSheet(
         onSecondary = { confirmDiscard = true },
         primaryLabel =
             if (content.restart) {
-                stringResource(R.string.apply_and_restart, target)
+                stringResource(restartRes(R.string.apply_and_restart), target)
             } else {
                 stringResource(R.string.apply_only)
             },
@@ -585,7 +586,7 @@ private fun ColumnScope.RestartToLoadSheet(
     SheetActions(
         title =
             stringResource(
-                if (outdated) R.string.restart_to_load_update_title else R.string.restart_to_load_title,
+                restartRes(if (outdated) R.string.restart_to_load_update_title else R.string.restart_to_load_title),
                 target,
             ),
         summary =
@@ -597,7 +598,7 @@ private fun ColumnScope.RestartToLoadSheet(
         onPeekBlockHeight = onPeekBlockHeight,
         secondaryLabel = stringResource(R.string.restart_not_now),
         onSecondary = onNotNow,
-        primaryLabel = stringResource(R.string.restart_target, target),
+        primaryLabel = stringResource(restartRes(R.string.restart_target), target),
         primaryIcon = Icons.Outlined.RestartAlt,
         primaryEnabled = true,
         onPrimary = onRestart,
@@ -708,8 +709,8 @@ private fun FailureSheet(
             }
 
             ApplyFailure.RestartFailed -> {
-                stringResource(R.string.apply_restart_failed_title, target) to
-                    stringResource(R.string.apply_restart_failed_body, target)
+                stringResource(restartRes(R.string.apply_restart_failed_title), target) to
+                    stringResource(restartRes(R.string.apply_restart_failed_body), target)
             }
         }
     Column(

@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.github.chalicechore.moduletemplate.BuildConfig
+import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.prefs.Applies
 import io.github.chalicechore.moduletemplate.prefs.FeatureSettings
 import io.github.chalicechore.moduletemplate.prefs.FeatureSwitch
@@ -99,7 +100,7 @@ class ModuleMain : XposedModule() {
 
     /** Verbose logging, only while the app's "Debug logging" switch is on (24 hours at most). */
     fun debug(message: String) {
-        if (System.currentTimeMillis() < debugUntil) log(Log.DEBUG, TAG, message)
+        if (ModuleConfig.DEBUG_LOG && System.currentTimeMillis() < debugUntil) log(Log.DEBUG, TAG, message)
     }
 
     /**

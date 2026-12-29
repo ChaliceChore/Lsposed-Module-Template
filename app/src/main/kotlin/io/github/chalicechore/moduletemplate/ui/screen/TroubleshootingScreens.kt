@@ -23,7 +23,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Terminal
@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.chalicechore.moduletemplate.BuildConfig
+import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.prefs.FeatureHealth
 import io.github.chalicechore.moduletemplate.prefs.FeatureSwitch
@@ -85,8 +86,8 @@ private fun TroubleshootingGroup(
     val failed = state.failedFeatures.size
     RowGroup(
         rows =
-            listOf<@Composable (Shape) -> Unit>(
-                { shape ->
+            listOfNotNull<@Composable (Shape) -> Unit>(
+                if (!ModuleConfig.HEALTH) null else { shape ->
                     NavigationRow(
                         shape = shape,
                         icon = Icons.Outlined.HealthAndSafety,
@@ -100,7 +101,7 @@ private fun TroubleshootingGroup(
                         onClick = onOpenHealth,
                     )
                 },
-                { shape ->
+                if (!ModuleConfig.DEBUG_LOG) null else { shape ->
                     val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(troubleshooting.debugUntil))
                     SwitchRow(
                         shape = shape,
@@ -116,10 +117,10 @@ private fun TroubleshootingGroup(
                         onCheckedChange = onDebugLoggingChange,
                     )
                 },
-                { shape ->
+                if (!ModuleConfig.DEBUG_LOG) null else { shape ->
                     NavigationRow(
                         shape = shape,
-                        icon = Icons.Outlined.HelpOutline,
+                        icon = Icons.AutoMirrored.Outlined.HelpOutline,
                         title = stringResource(R.string.debug_what_title),
                         summary = null,
                         onClick = { showWhat = true },

@@ -1,5 +1,9 @@
 package io.github.chalicechore.moduletemplate.ui
 
+import io.github.chalicechore.moduletemplate.RestartMode
+
+import io.github.chalicechore.moduletemplate.ModuleConfig
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -83,7 +87,8 @@ sealed interface UiState {
         val moduleEnabledChanged: Boolean get() = desired.moduleEnabled != appliedOrDefault.moduleEnabled
 
         /** Applying the pending changes restarts the target (false: only LIVE ones are left). */
-        val restartNeeded: Boolean get() = desired.needsRestart(appliedOrDefault)
+        val restartNeeded: Boolean
+            get() = ModuleConfig.RESTART != RestartMode.NONE && desired.needsRestart(appliedOrDefault)
 
         /**
          * Why the running target doesn't run this module's current code, or null if it does.
@@ -104,10 +109,12 @@ sealed interface UiState {
                 }
 
         /** Nothing is pending, but the target must restart to load the module ([loadProblem]). */
-        val targetNeedsRestart: Boolean get() = pendingCount == 0 && loadProblem != null
+        val targetNeedsRestart: Boolean
+            get() = ModuleConfig.RESTART != RestartMode.NONE && pendingCount == 0 && loadProblem != null
 
         /** Applying restarts the target: a pending change needs it, or the target runs old code. */
-        val applyRestarts: Boolean get() = restartNeeded || loadProblem != null
+        val applyRestarts: Boolean
+            get() = ModuleConfig.RESTART != RestartMode.NONE && (restartNeeded || loadProblem != null)
 
         /** Features whose hooks failed at the target's last start. */
         val failedFeatures get() = hookStatus.failed

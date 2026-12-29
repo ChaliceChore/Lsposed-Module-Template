@@ -32,7 +32,10 @@ class AppearanceRepository(
             pureBlack = preferences.getBoolean(PURE_BLACK, false),
             reduceMotion = preferences.getBoolean(REDUCE_MOTION, false),
             homeLayout =
-                HomeLayout.entries.firstOrNull { it.name == preferences.getString(HOME_LAYOUT, null) }
+                HomeLayout.entries
+                    .firstOrNull { it.name == preferences.getString(HOME_LAYOUT, null) }
+                    // The layout choice is hidden with two or fewer categories.
+                    ?.takeIf { FeatureCategory.entries.size > 2 }
                     ?: ModuleConfig.defaultHomeLayout,
         )
 

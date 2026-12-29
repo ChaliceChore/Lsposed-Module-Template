@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import io.github.chalicechore.moduletemplate.R
+import io.github.chalicechore.moduletemplate.restartRes
 import io.github.chalicechore.moduletemplate.BuildConfig
 import io.github.chalicechore.moduletemplate.ModuleConfig
 import androidx.compose.ui.graphics.vector.PathParser
@@ -166,17 +167,17 @@ private fun previewContents(): List<StatusContent> {
         StatusContent(
             StatusKind.Pending,
             stringResource(R.string.status_pending_title),
-            stringResource(R.string.status_pending_body, target),
+            stringResource(restartRes(R.string.status_pending_body), target),
         ),
         StatusContent(
             StatusKind.Warning,
             stringResource(R.string.status_not_loaded_title),
-            stringResource(R.string.status_not_loaded_body, target),
+            stringResource(restartRes(R.string.status_not_loaded_body), target),
         ),
         StatusContent(
             StatusKind.Warning,
             stringResource(R.string.status_outdated_title),
-            stringResource(R.string.status_outdated_body, target),
+            stringResource(restartRes(R.string.status_outdated_body), target),
         ),
         StatusContent(
             StatusKind.Warning,
@@ -196,7 +197,7 @@ private fun previewContents(): List<StatusContent> {
         StatusContent(
             StatusKind.Busy,
             stringResource(R.string.status_applying_title),
-            stringResource(R.string.status_step_restarting, target),
+            stringResource(restartRes(R.string.status_step_restarting), target),
         ),
     )
 }
@@ -219,7 +220,7 @@ private fun statusContent(state: UiState.Ready): StatusContent {
             StatusContent(
                 StatusKind.Busy,
                 stringResource(R.string.status_applying_title),
-                stringResource(R.string.status_step_restarting, target),
+                stringResource(restartRes(R.string.status_step_restarting), target),
             )
         }
 
@@ -235,7 +236,7 @@ private fun statusContent(state: UiState.Ready): StatusContent {
             StatusContent(
                 StatusKind.Pending,
                 stringResource(R.string.status_pending_title),
-                stringResource(R.string.status_pending_body, target),
+                stringResource(restartRes(R.string.status_pending_body), target),
             )
         }
 
@@ -251,7 +252,7 @@ private fun statusContent(state: UiState.Ready): StatusContent {
             StatusContent(
                 StatusKind.Warning,
                 stringResource(R.string.status_not_loaded_title),
-                stringResource(R.string.status_not_loaded_body, target),
+                stringResource(restartRes(R.string.status_not_loaded_body), target),
             )
         }
 
@@ -259,7 +260,7 @@ private fun statusContent(state: UiState.Ready): StatusContent {
             StatusContent(
                 StatusKind.Warning,
                 stringResource(R.string.status_outdated_title),
-                stringResource(R.string.status_outdated_body, target),
+                stringResource(restartRes(R.string.status_outdated_body), target),
             )
         }
 
@@ -310,7 +311,7 @@ fun StatusCard(
     val haptics = LocalHapticFeedback.current
     val checked = state.desired.moduleEnabled
     val busy = state.phase.isRunning
-    val healthTappable = state.failedFeatures.isNotEmpty() && content.kind == StatusKind.Warning
+    val healthTappable = ModuleConfig.HEALTH && state.failedFeatures.isNotEmpty() && content.kind == StatusKind.Warning
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = Tokens.ScreenMargin),
         shape = RoundedCornerShape(Tokens.OuterRowCorner),

@@ -114,6 +114,20 @@
     <string name="restart_to_load_update_body">%1$s is still running the previous version of the module.</string>
     <string name="restart_not_now">Not now</string>
     <string name="restart_target">Restart %1$s</string>
+    <!-- RestartMode.REBOOT versions of the restart strings (see restartRes in ModuleConfig.kt). -->
+    <string name="status_step_rebooting">Rebooting the phone</string>
+    <string name="status_pending_body_reboot">Apply them and reboot to use the new settings</string>
+    <string name="status_not_loaded_body_reboot">The module isn\'t loaded yet. Reboot the phone to load it.</string>
+    <string name="status_outdated_body_reboot">The phone is still running the previous version of the module. Reboot to load this one.</string>
+    <string name="apply_and_reboot">Apply and reboot</string>
+    <string name="reboot_to_load_title">Reboot to load the module</string>
+    <string name="reboot_to_load_update_title">Reboot to load the update</string>
+    <string name="reboot_phone">Reboot</string>
+    <string name="apply_reboot_failed_title">Couldn\'t reboot</string>
+    <string name="apply_reboot_failed_body">Settings were saved. Reboot the phone to use them.</string>
+    <string name="tour_sheet_body_reboot">Changes you make collect here. Undo one with ✕, or swipe it sideways until it turns red, then let go. Apply sends them all and reboots the phone when needed.</string>
+    <string name="reboot_confirm_title">Reboot now?</string>
+    <string name="reboot_confirm_body">The phone restarts to load the new settings. Save your work in other apps first.</string>
     <string name="apply_not_sent_title">Settings weren\'t sent</string>
     <string name="apply_not_sent_body">Your Xposed manager didn\'t accept them. Try again</string>
     <string name="apply_restart_failed_title">%1$s didn\'t restart</string>

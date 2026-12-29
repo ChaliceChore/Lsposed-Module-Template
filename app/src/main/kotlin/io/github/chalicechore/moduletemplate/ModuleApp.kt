@@ -16,6 +16,7 @@ import io.github.chalicechore.moduletemplate.prefs.AppearanceRepository
 import io.github.chalicechore.moduletemplate.prefs.FrameworkConnection
 import io.github.chalicechore.moduletemplate.prefs.HookStatusRepository
 import io.github.chalicechore.moduletemplate.prefs.PrefsRepository
+import io.github.chalicechore.moduletemplate.prefs.RootRebooter
 import io.github.chalicechore.moduletemplate.prefs.RootTargetRestarter
 import io.github.chalicechore.moduletemplate.prefs.TargetRestarter
 import io.github.libxposed.service.XposedServiceHelper
@@ -24,7 +25,13 @@ class ModuleApp : Application() {
     val frameworkConnection = FrameworkConnection()
 
     // TEMPLATE: swap for a broadcast-based restarter if the hook can restart the target itself.
-    val targetRestarter: TargetRestarter by lazy { RootTargetRestarter(BuildConfig.TARGET_PACKAGE) }
+    val targetRestarter: TargetRestarter by lazy {
+        when (ModuleConfig.RESTART) {
+            RestartMode.ROOT -> RootTargetRestarter(BuildConfig.TARGET_PACKAGE)
+            RestartMode.REBOOT -> RootRebooter()
+            RestartMode.NONE -> TargetRestarter { true }
+        }
+    }
 
     val prefsRepository: PrefsRepository by lazy {
         PrefsRepository(
@@ -46,7 +53,7 @@ class ModuleApp : Application() {
      * With "Alert when a feature breaks" on, posts one notification naming them.
      */
     fun onHookReport(failed: Map<String, String>) {
-        if (failed.isEmpty() || !troubleshootingRepository.current().healthAlerts) return
+        if (!ModuleConfig.HEALTH || failed.isEmpty() || !troubleshootingRepository.current().healthAlerts) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

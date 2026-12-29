@@ -12,10 +12,19 @@ plugins {
 // Module identity comes from gradle.properties, so a new module only edits that file.
 fun prop(name: String): String = providers.gradleProperty(name).get()
 
+// Internet access (module.network, default true). Off removes the INTERNET permission.
+val network = providers.gradleProperty("module.network").orNull?.toBoolean() ?: true
+
 // GitHub releases: the repo the update check reads, or "" for none (see gradle.properties).
 val releases = prop("module.releases").toBoolean()
+require(network || !releases) {
+    "module.network=false needs module.releases=false: the update check and updater use the internet."
+}
 val releaseUpdateRepo = if (releases) prop("module.repo") else ""
-val debugUpdateRepo = releaseUpdateRepo.ifEmpty { providers.gradleProperty("module.releases.debugRepo").orNull.orEmpty() }
+val debugUpdateRepo =
+    releaseUpdateRepo.ifEmpty {
+        providers.gradleProperty("module.releases.debugRepo").orNull.orEmpty().takeIf { network }.orEmpty()
+    }
 
 val targetPackages = prop("target.package").split(',').map(String::trim).filter(String::isNotEmpty)
 
@@ -54,6 +63,7 @@ android {
         buildConfigField("String", "TARGET_PACKAGE", "\"${targetPackages.first()}\"")
         buildConfigField("String", "REPO", "\"${prop("module.repo")}\"")
         buildConfigField("boolean", "RELEASES", "$releases")
+        buildConfigField("boolean", "NETWORK", "$network")
         buildConfigField("String", "LICENSE", "\"${prop("module.license")}\"")
         buildConfigField("String", "TRANSLATE_URL", "\"${providers.gradleProperty("module.translate").orNull.orEmpty()}\"")
         resValue("string", "app_name", prop("module.name"))
@@ -204,6 +214,8 @@ val generateXposedModuleProp =
 
 androidComponents {
     onVariants { variant ->
+        // module.network=false: merge a manifest that removes the INTERNET permission.
+        if (!network) variant.sources.manifests.addStaticManifestFile("src/noNetwork/AndroidManifest.xml")
         variant.sources.resources?.addGeneratedSourceDirectory(
             generateXposedModuleProp,
             GenerateXposedModuleProp::outputDir,

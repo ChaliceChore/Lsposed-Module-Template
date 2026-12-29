@@ -65,6 +65,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.chalicechore.moduletemplate.R
+import io.github.chalicechore.moduletemplate.prefs.FeatureCategory
+import io.github.chalicechore.moduletemplate.ModuleConfig
 import io.github.chalicechore.moduletemplate.prefs.Appearance
 import io.github.chalicechore.moduletemplate.prefs.ThemeMode
 import io.github.chalicechore.moduletemplate.ui.component.AdaptiveButtonRow
@@ -159,7 +161,8 @@ fun AppearanceScreen(
                 rows =
                     buildList<@Composable (Shape) -> Unit> {
                         if (AppLanguages.size > 1) add { shape -> LanguageRow(shape) }
-                        add { shape ->
+                        // A grid only helps with three or more categories.
+                        if (FeatureCategory.entries.size > 2) add { shape ->
                             SegmentedChoiceRow(
                                 shape = shape,
                                 title = stringResource(R.string.home_layout_title),
@@ -170,7 +173,7 @@ fun AppearanceScreen(
                         }
                     },
             )
-            LauncherIconGroup()
+            if (ModuleConfig.LAUNCHER_ICON) LauncherIconGroup()
         }
     }
 }

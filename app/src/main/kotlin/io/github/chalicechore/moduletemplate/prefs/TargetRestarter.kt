@@ -37,3 +37,18 @@ class RootTargetRestarter(
         private const val TIMEOUT_SECONDS = 10L
     }
 }
+
+/** Reboots the phone with root, for modules that hook system_server or boot-time processes. */
+class RootRebooter : TargetRestarter {
+    override suspend fun restart(): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                // Returns only if the reboot didn't happen.
+                val process = ProcessBuilder("su", "-c", "svc power reboot").redirectErrorStream(true).start()
+                process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0
+            } catch (exception: IOException) {
+                Log.w("ModuleTemplate", "root reboot failed", exception)
+                false
+            }
+        }
+}
