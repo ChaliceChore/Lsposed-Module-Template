@@ -43,6 +43,11 @@ and O2 need it); N5 keeps the apply sheet (the master switch needs it) and Back 
 N3 needed `ACCESS_NETWORK_STATE` for a job with a network constraint. No module repo has a GitHub
 release yet, so the full install was not tested; debug builds check `claude-control-glow`.
 
+**Docs done 2026-12-30:** H1 `f058ed9` (issue forms), H3 `9ab16e8` (README). H2 and the
+`release.yml` version check are in `../GITHUB_RELEASE.md`, outside git. The check now reads
+`version.name` from `gradle.properties` first. Modules that already copied the old `release.yml`
+need the new block.
+
 **Waiting on you, not scheduled:**
 - **Back up and restore dialogs:** a first version only (E4). Send design notes when ready
   and they slot in after step 5.
