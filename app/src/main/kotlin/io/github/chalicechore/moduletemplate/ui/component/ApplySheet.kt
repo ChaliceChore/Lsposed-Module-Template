@@ -3,6 +3,21 @@
 package io.github.chalicechore.moduletemplate.ui.component
 
 import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import io.github.chalicechore.moduletemplate.ui.theme.isReducedMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,11 +57,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -54,11 +66,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +78,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,10 +94,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chalicechore.moduletemplate.R
 import io.github.chalicechore.moduletemplate.ui.ApplyFailure
 import io.github.chalicechore.moduletemplate.ui.theme.Tokens
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -99,7 +103,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -163,25 +166,22 @@ private const val ROW_COLLAPSE_MILLIS = 350
 private const val SWIPE_OUT_MILLIS = 250
 private val SWIPE_FLICK_VELOCITY = 400.dp
 
-/** Expressive motion, with a slightly softer spring so the sheet shows and hides a tad slower. */
-private object SheetMotion : MotionScheme by MotionScheme.expressive() {
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.85f, stiffness = 250f)
-}
 private const val SUMMARY_NAMES_SHOWN = 2
 
-@OptIn(ExperimentalMaterial3Api::class)
-private fun ApplySheetContent?.sheetTarget(): SheetValue =
-    when (this) {
-        null -> SheetValue.Hidden
-        is ApplySheetContent.Pending, ApplySheetContent.RestartToLoad -> SheetValue.PartiallyExpanded
-        is ApplySheetContent.Failure -> SheetValue.Expanded
-    }
+/** How the sheet slides in and out: a slightly soft spring, so it shows and hides a tad slower. */
+private fun <T> sheetSpring() = spring<T>(dampingRatio = 0.85f, stiffness = 250f)
+
+/** Drag on the sheet past this distance (or a fling) to expand or collapse the change list. */
+private val SHEET_DRAG_THRESHOLD = 48.dp
 
 /**
- * Wraps the whole app. Peeks from the bottom while changes are unapplied (drag up to list
- * them), expands on failure, and hides when everything is applied.
+ * Wraps the whole app. Peeks from the bottom while changes are unapplied (tap or drag up to list
+ * them), shows in full on failure, and hides when everything is applied.
+ *
+ * Our own sliding surface instead of Material's BottomSheetScaffold: that one read its sheet
+ * offset before measuring and crashed ("The offset was read before being initialized") when the
+ * sheet appeared or hid.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ApplySheetScaffold(
     content: ApplySheetContent?,
@@ -214,130 +214,141 @@ fun ApplySheetScaffold(
             lastContent = content
         }
     }
-    val scope = rememberCoroutineScope()
-    val shown by rememberUpdatedState(content != null)
-    val keepShown = remember { { value: SheetValue -> value != SheetValue.Hidden || !shown } }
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = content.sheetTarget(),
-            confirmValueChange = keepShown,
-        )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = content != null
+    LaunchedEffect(shown, generation) { if (!shown) expanded = false }
+    val pending = (content ?: lastContent) is ApplySheetContent.Pending
+    val showList = pending && (expanded || (forceExpanded && shown))
+    BackHandler(enabled = shown && pending && expanded) { expanded = false }
+
     var handleHeightPx by remember { mutableIntStateOf(0) }
     var peekBlockHeightPx by remember { mutableIntStateOf(0) }
-    val peekHeight = with(LocalDensity.current) { (handleHeightPx + peekBlockHeightPx).toDp() }
-    val target = if (forceExpanded && content != null) SheetValue.Expanded else content.sheetTarget()
-    LaunchedEffect(target) {
-        when (target) {
-            SheetValue.Hidden -> {
-                sheetState.hide()
-            }
+    val density = LocalDensity.current
+    val peekHeight = with(density) { (handleHeightPx + peekBlockHeightPx).toDp() }
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val sideBySide = with(density) { windowHeightPx.toDp() < CompactWindowHeight }
+    val sheetMaxHeight =
+        with(density) { (windowHeightPx - WindowInsets.safeDrawing.getTop(this)).coerceAtLeast(0).toDp() }
+    val failureMaxHeight = with(density) { (sheetMaxHeight.toPx() - handleHeightPx).coerceAtLeast(0f).toDp() }
+    val reduced = isReducedMotion()
 
-            SheetValue.PartiallyExpanded -> {
-                snapshotFlow { peekBlockHeightPx }.first { it > 0 }
-                sheetState.partialExpand()
-            }
+    Box(modifier) {
+        val inset by animateDpAsState(if (shown || reserveInset) peekHeight else 0.dp, label = "sheetInset")
+        CompositionLocalProvider(LocalApplySheetInset provides inset, content = body)
+        AnimatedVisibility(
+            visible = shown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = if (reduced) EnterTransition.None else slideInVertically(sheetSpring()) { it } + fadeIn(),
+            exit = if (reduced) ExitTransition.None else slideOutVertically(sheetSpring()) { it } + fadeOut(),
+        ) {
+            val threshold = with(density) { SHEET_DRAG_THRESHOLD.toPx() }
+            var dragY by remember { mutableFloatStateOf(0f) }
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 12.dp,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = sheetMaxHeight)
+                        // Drag up or down on the sheet (not on the list, which scrolls) to
+                        // expand or collapse. Only a gesture: no anchored state.
+                        .draggable(
+                            state = rememberDraggableState { delta -> dragY += delta },
+                            orientation = Orientation.Vertical,
+                            enabled = pending && shown,
+                            onDragStarted = { dragY = 0f },
+                            onDragStopped = { velocity ->
+                                when {
+                                    dragY < -threshold || velocity < -SHEET_FLING_VELOCITY -> expanded = true
+                                    dragY > threshold || velocity > SHEET_FLING_VELOCITY -> expanded = false
+                                }
+                                dragY = 0f
+                            },
+                        ),
+            ) {
+                Column {
+                    SheetHandle(
+                        enabled = pending && shown,
+                        expanded = showList,
+                        onToggle = { expanded = !expanded },
+                        modifier = Modifier.onSizeChanged { handleHeightPx = it.height },
+                    )
+                    when (val shownContent = content ?: lastContent) {
+                        is ApplySheetContent.Pending -> {
+                            PendingSheet(
+                                content = shownContent,
+                                generation = generation,
+                                collapsed = !showList,
+                                sideBySide = sideBySide,
+                                onApply = onApply,
+                                onDiscard = onDiscard,
+                                onPeekBlockHeight = { peekBlockHeightPx = it },
+                            )
+                        }
 
-            SheetValue.Expanded -> {
-                sheetState.expand()
+                        ApplySheetContent.RestartToLoad -> {
+                            RestartToLoadSheet(
+                                sideBySide = sideBySide,
+                                onRestart = onRestartTarget,
+                                onNotNow = onDismissRestart,
+                                onPeekBlockHeight = { peekBlockHeightPx = it },
+                            )
+                        }
+
+                        is ApplySheetContent.Failure -> {
+                            FailureSheet(
+                                reason = shownContent.reason,
+                                onTryAgain = onApply,
+                                onOpenTargetInfo = onOpenTargetInfo,
+                                maxHeight = failureMaxHeight,
+                                onPeekBlockHeight = { peekBlockHeightPx = it },
+                            )
+                        }
+
+                        null -> {}
+                    }
+                }
             }
         }
     }
-    val sideBySide =
-        with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.height
-                .toDp() < CompactWindowHeight
-        }
-    val failureMaxHeight =
-        with(LocalDensity.current) {
-            (
-                LocalWindowInfo.current.containerSize.height -
-                    WindowInsets.safeDrawing.getTop(this) - handleHeightPx
-            ).coerceAtLeast(0)
-                .toDp()
-        }
-    val bodyMotionScheme = MaterialTheme.motionScheme
-    MaterialTheme(motionScheme = SheetMotion) {
-        BottomSheetScaffold(
-            modifier = modifier,
-            scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState),
-            sheetPeekHeight = peekHeight,
-            sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            sheetShadowElevation = 12.dp,
-            sheetDragHandle = {
-                // Tap toggles peek <-> expanded; no ripple on the handle.
-                val label = stringResource(R.string.sheet_toggle)
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .tourTarget(TourTarget.SHEET, "handle")
-                            .onSizeChanged { handleHeightPx = it.height }
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                enabled = target == SheetValue.PartiallyExpanded,
-                                onClickLabel = label,
-                            ) {
-                                scope.launch {
-                                    if (sheetState.currentValue == SheetValue.Expanded) {
-                                        sheetState.partialExpand()
-                                    } else {
-                                        sheetState.expand()
-                                    }
-                                }
-                            }.padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier
-                            .size(width = 36.dp, height = 4.dp)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape),
-                    )
-                }
-            },
-            sheetContent = {
-                when (val shownContent = content ?: lastContent) {
-                    is ApplySheetContent.Pending -> {
-                        PendingSheet(
-                            content = shownContent,
-                            generation = generation,
-                            collapsed = sheetState.targetValue != SheetValue.Expanded,
-                            sideBySide = sideBySide,
-                            onApply = onApply,
-                            onDiscard = onDiscard,
-                            onPeekBlockHeight = { peekBlockHeightPx = it },
-                        )
-                    }
+}
 
-                    ApplySheetContent.RestartToLoad -> {
-                        RestartToLoadSheet(
-                            sideBySide = sideBySide,
-                            onRestart = onRestartTarget,
-                            onNotNow = onDismissRestart,
-                            onPeekBlockHeight = { peekBlockHeightPx = it },
-                        )
-                    }
+/** Fling speed, in px/s, that expands or collapses the sheet even below the drag threshold. */
+private const val SHEET_FLING_VELOCITY = 1500f
 
-                    is ApplySheetContent.Failure -> {
-                        FailureSheet(
-                            reason = shownContent.reason,
-                            onTryAgain = onApply,
-                            onOpenTargetInfo = onOpenTargetInfo,
-                            maxHeight = failureMaxHeight,
-                            onPeekBlockHeight = { peekBlockHeightPx = it },
-                        )
+/** The grab handle. Tap toggles the change list (no ripple); TalkBack gets expand/collapse. */
+@Composable
+private fun SheetHandle(
+    enabled: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.sheet_toggle)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .tourTarget(TourTarget.SHEET, "handle")
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = enabled,
+                    onClickLabel = label,
+                    onClick = onToggle,
+                ).semantics {
+                    if (enabled) {
+                        if (expanded) collapse { onToggle(); true } else expand { onToggle(); true }
                     }
-
-                    null -> {}
-                }
-            },
-        ) {
-            val sheetVisible = content != null || sheetState.currentValue != SheetValue.Hidden
-            val inset by animateDpAsState(if (sheetVisible || reserveInset) peekHeight else 0.dp, label = "sheetInset")
-            MaterialTheme(motionScheme = bodyMotionScheme) {
-                CompositionLocalProvider(LocalApplySheetInset provides inset, content = body)
-            }
-        }
+                }.padding(vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = 36.dp, height = 4.dp)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape),
+        )
     }
 }
 
@@ -424,10 +435,15 @@ private fun ColumnScope.PendingSheet(
     LaunchedEffect(collapsed) { if (collapsed) listScroll.scrollTo(0) }
     val lineAlpha by animateFloatAsState(if (collapsed) 0f else 1f, label = "sheetLine")
     SubtleDivider(Modifier.padding(horizontal = Tokens.RowPadding).graphicsLayer { alpha = lineAlpha })
+    AnimatedVisibility(
+        visible = !collapsed,
+        modifier = Modifier.weight(1f, fill = false),
+        enter = expandVertically(tween(ROW_COLLAPSE_MILLIS, easing = FastOutSlowInEasing)),
+        exit = shrinkVertically(tween(ROW_COLLAPSE_MILLIS, easing = FastOutSlowInEasing)),
+    ) {
     Column(
         modifier =
             Modifier
-                .weight(1f, fill = false)
                 .tourTarget(TourTarget.SHEET, "rows")
                 .verticalScroll(listScroll)
                 .navigationBarsPadding()
@@ -435,6 +451,7 @@ private fun ColumnScope.PendingSheet(
                 .animateContentSize(tween(ROW_COLLAPSE_MILLIS, easing = FastOutSlowInEasing)),
     ) {
         content.changes.forEach { change -> key(generation, change.key) { PendingChangeRow(change) } }
+    }
     }
 }
 
