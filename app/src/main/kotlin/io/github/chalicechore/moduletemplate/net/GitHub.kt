@@ -42,7 +42,7 @@ object GitHub {
     private const val TIMEOUT_MS = 10_000
 
     /** The repo's latest release, with any leading "v" removed from the tag. */
-    suspend fun latestRelease(repo: String = BuildConfig.REPO): LatestRelease =
+    suspend fun latestRelease(repo: String = BuildConfig.UPDATE_REPO): LatestRelease =
         withContext(Dispatchers.IO) {
             val json = JSONObject(get("$API/repos/$repo/releases/latest"))
             LatestRelease(

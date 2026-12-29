@@ -12,6 +12,11 @@ plugins {
 // Module identity comes from gradle.properties, so a new module only edits that file.
 fun prop(name: String): String = providers.gradleProperty(name).get()
 
+// GitHub releases: the repo the update check reads, or "" for none (see gradle.properties).
+val releases = prop("module.releases").toBoolean()
+val releaseUpdateRepo = if (releases) prop("module.repo") else ""
+val debugUpdateRepo = releaseUpdateRepo.ifEmpty { providers.gradleProperty("module.releases.debugRepo").orNull.orEmpty() }
+
 val targetPackages = prop("target.package").split(',').map(String::trim).filter(String::isNotEmpty)
 
 // Release key: from environment variables (the release workflow), or from a properties file
@@ -48,6 +53,7 @@ android {
 
         buildConfigField("String", "TARGET_PACKAGE", "\"${targetPackages.first()}\"")
         buildConfigField("String", "REPO", "\"${prop("module.repo")}\"")
+        buildConfigField("boolean", "RELEASES", "$releases")
         buildConfigField("String", "LICENSE", "\"${prop("module.license")}\"")
         buildConfigField("String", "TRANSLATE_URL", "\"${providers.gradleProperty("module.translate").orNull.orEmpty()}\"")
         resValue("string", "app_name", prop("module.name"))
@@ -85,7 +91,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "UPDATE_REPO", "\"$debugUpdateRepo\"")
+        }
         release {
+            buildConfigField("String", "UPDATE_REPO", "\"$releaseUpdateRepo\"")
             // Shrunk: Compose and the Kotlin stdlib are most of the APK otherwise.
             isMinifyEnabled = true
             isShrinkResources = true

@@ -95,6 +95,7 @@ import io.github.chalicechore.moduletemplate.ui.component.DetailScaffold
 import io.github.chalicechore.moduletemplate.ui.component.MorphingLogo
 import io.github.chalicechore.moduletemplate.ui.component.NavigationRow
 import io.github.chalicechore.moduletemplate.ui.component.RowGroup
+import io.github.chalicechore.moduletemplate.ui.component.ReadOnlyRow
 import io.github.chalicechore.moduletemplate.ui.component.RowTrailing
 import io.github.chalicechore.moduletemplate.ui.component.centeredContentWidth
 import io.github.chalicechore.moduletemplate.ui.component.rememberLogoPulse
@@ -209,17 +210,22 @@ private fun LinkRows(
     SectionHeader(stringResource(R.string.section_updates))
     RowGroup(
         rows =
-            listOf(
+            listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape -> VersionRow(shape, about.versionName, onOpenUrl) },
-                { shape ->
-                    NavigationRow(
-                        shape = shape,
-                        icon = Icons.Outlined.NewReleases,
-                        title = stringResource(R.string.about_whats_new),
-                        summary = stringResource(R.string.about_whats_new_summary, about.versionName),
-                        onClick = { onOpenUrl("$RELEASES_URL/tag/v${about.versionName}") },
-                        trailing = RowTrailing.External,
-                    )
+                // Only modules that publish GitHub releases (module.releases) have release notes.
+                if (BuildConfig.RELEASES) {
+                    { shape ->
+                        NavigationRow(
+                            shape = shape,
+                            icon = Icons.Outlined.NewReleases,
+                            title = stringResource(R.string.about_whats_new),
+                            summary = stringResource(R.string.about_whats_new_summary, about.versionName),
+                            onClick = { onOpenUrl("$RELEASES_URL/tag/v${about.versionName}") },
+                            trailing = RowTrailing.External,
+                        )
+                    }
+                } else {
+                    null
                 },
                 { shape ->
                     NavigationRow(
@@ -325,13 +331,26 @@ private sealed interface UpdateCheck {
     data object Failed : UpdateCheck
 }
 
-/** "Version": tap to ask GitHub for the latest release; tap again to open an update. */
+/**
+ * "Version": tap to ask GitHub for the latest release; tap again to open an update. Without an
+ * update repo (module.releases off) it only shows the version.
+ */
 @Composable
 private fun VersionRow(
     shape: Shape,
     versionName: String,
     onOpenUrl: (String) -> Unit,
 ) {
+    if (BuildConfig.UPDATE_REPO.isEmpty()) {
+        ReadOnlyRow(
+            shape = shape,
+            icon = Icons.Outlined.Info,
+            title = stringResource(R.string.about_version_title),
+            summary = "v$versionName",
+            trailingIcon = null,
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     var check by remember { mutableStateOf<UpdateCheck>(UpdateCheck.Idle) }
     val installed = "v$versionName"
@@ -438,7 +457,7 @@ private fun IdentityCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AssistChip(
-                    onClick = { onOpenUrl(RELEASES_URL) },
+                    onClick = { onOpenUrl(if (BuildConfig.RELEASES) RELEASES_URL else REPO_URL) },
                     label = { Text("v${about.versionName} (${about.versionCode})", style = meta) },
                     leadingIcon = {
                         Icon(Icons.Outlined.Sell, null, Modifier.size(AssistChipDefaults.IconSize))

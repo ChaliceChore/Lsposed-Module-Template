@@ -174,7 +174,7 @@ fun ReadOnlyRow(
     icon: ImageVector,
     title: String,
     summary: String,
-    trailingIcon: ImageVector,
+    trailingIcon: ImageVector?,
     modifier: Modifier = Modifier,
 ) {
     Preference(
@@ -183,7 +183,7 @@ fun ReadOnlyRow(
         icon = { Icon(icon, contentDescription = null) },
         summary = { Text(summary) },
         widgetContainer = {
-            Icon(
+            if (trailingIcon != null) Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
