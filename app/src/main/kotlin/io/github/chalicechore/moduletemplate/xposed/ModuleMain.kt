@@ -37,6 +37,8 @@ class ModuleMain : XposedModule() {
     @Volatile
     private var debugUntil = 0L
 
+    private var started = false
+
     private val ok = mutableListOf<String>()
     private val failed = linkedMapOf<String, String>()
 
@@ -49,6 +51,13 @@ class ModuleMain : XposedModule() {
 
     override fun onPackageReady(param: PackageReadyParam) {
         if (param.packageName != BuildConfig.TARGET_PACKAGE || !param.isFirstPackage) return
+        // Vector 2.2 (3116) calls this again in a running process when the system theme changes,
+        // against the API's promise. Installing every hook twice breaks them.
+        if (started) {
+            log(Log.INFO, TAG, "ignored a repeated start of ${param.packageName}")
+            return
+        }
+        started = true
         val prefs = getRemotePreferences(SettingsKeys.GROUP)
         readSettings(prefs)
         if (!settings.moduleEnabled) {

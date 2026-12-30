@@ -7,6 +7,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Process
 import android.util.Log
 import io.github.chalicechore.moduletemplate.net.GitHub
 import io.github.chalicechore.moduletemplate.net.LatestRelease
@@ -222,8 +223,10 @@ class Updater(
     /** Installs with root, without Android's prompt. Returns null on success, else the error. */
     private fun rootInstall(file: File): String? =
         try {
+            // Without a user, a root install puts the app in every profile, clone profiles included.
+            val user = Process.myUserHandle().hashCode()
             val process =
-                ProcessBuilder("su", "-c", "pm install -r \"${file.path}\"").redirectErrorStream(true).start()
+                ProcessBuilder("su", "-c", "pm install --user $user -r \"${file.path}\"").redirectErrorStream(true).start()
             val output = process.inputStream.bufferedReader().readText().trim()
             if (process.waitFor(ROOT_TIMEOUT_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) null else output.ifEmpty { "pm install failed" }
         } catch (exception: IOException) {
