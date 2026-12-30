@@ -224,7 +224,7 @@ class Updater(
     private fun rootInstall(file: File): String? =
         try {
             // Without a user, a root install puts the app in every profile, clone profiles included.
-            val user = Process.myUserHandle().hashCode()
+            val user = Process.myUid() / PER_USER_RANGE
             val process =
                 ProcessBuilder("su", "-c", "pm install --user $user -r \"${file.path}\"").redirectErrorStream(true).start()
             val output = process.inputStream.bufferedReader().readText().trim()
@@ -236,5 +236,8 @@ class Updater(
     private companion object {
         const val TAG = "ModuleTemplate"
         const val ROOT_TIMEOUT_SECONDS = 120L
+
+        // Android gives each user a block of 100000 uids; uid / 100000 is the user id.
+        const val PER_USER_RANGE = 100_000
     }
 }

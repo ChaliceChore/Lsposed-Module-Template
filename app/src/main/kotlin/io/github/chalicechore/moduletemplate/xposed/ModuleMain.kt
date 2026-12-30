@@ -37,7 +37,8 @@ class ModuleMain : XposedModule() {
     @Volatile
     private var debugUntil = 0L
 
-    private var started = false
+    // The class loader of the first onPackageReady call; null until then.
+    private var startedWith: ClassLoader? = null
 
     private val ok = mutableListOf<String>()
     private val failed = linkedMapOf<String, String>()
@@ -53,11 +54,16 @@ class ModuleMain : XposedModule() {
         if (param.packageName != BuildConfig.TARGET_PACKAGE || !param.isFirstPackage) return
         // Vector 2.2 (3116) calls this again in a running process when the system theme changes,
         // against the API's promise. Installing every hook twice breaks them.
-        if (started) {
-            log(Log.INFO, TAG, "ignored a repeated start of ${param.packageName}")
+        val loader = param.classLoader
+        startedWith?.let { first ->
+            if (first === loader) {
+                log(Log.INFO, TAG, "ignored a repeated start of ${param.packageName}")
+            } else {
+                log(Log.WARN, TAG, "repeated start of ${param.packageName} with a new class loader; hooks not reinstalled")
+            }
             return
         }
-        started = true
+        startedWith = loader
         val prefs = getRemotePreferences(SettingsKeys.GROUP)
         readSettings(prefs)
         if (!settings.moduleEnabled) {
